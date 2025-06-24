@@ -1,4 +1,0 @@
----
-upgrade:
-  - |
-    Support for deploying ``Solum`` has been dropped.

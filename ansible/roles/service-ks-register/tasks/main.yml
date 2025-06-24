@@ -14,7 +14,9 @@
           cacert: "{{ service_ks_cacert }}"
       loop: "{{ service_ks_register_services }}"
       loop_control:
-        label: "{{ item.name }} ({{ item.type }})"
+        label:
+          name: "{{ item.name }}"
+          service_type: "{{ item.type }}"
       register: service_ks_register_result
       until: service_ks_register_result is success
       retries: "{{ service_ks_register_retries }}"
@@ -34,11 +36,15 @@
           auth: "{{ service_ks_register_auth }}"
           interface: "{{ service_ks_register_interface }}"
           cacert: "{{ service_ks_cacert }}"
+          state: "{{ item.1.state | default(omit) }}"
       with_subelements:
         - "{{ service_ks_register_services }}"
         - endpoints
       loop_control:
-        label: "{{ item.0.name }} -> {{ item.1.url }} -> {{ item.1.interface }}"
+        label:
+          service: "{{ item.0.name }}"
+          url: "{{ item.1.url }}"
+          interface: "{{ item.1.interface }}"
       register: service_ks_register_result
       until: service_ks_register_result is success
       retries: "{{ service_ks_register_retries }}"
@@ -78,7 +84,9 @@
           cacert: "{{ service_ks_cacert }}"
       with_items: "{{ service_ks_register_users }}"
       loop_control:
-        label: "{{ item.user }} -> {{ item.project }}"
+        label:
+          user: "{{ item.user }}"
+          project: "{{ item.project }}"
       register: service_ks_register_result
       until: service_ks_register_result is success
       retries: "{{ service_ks_register_retries }}"
@@ -107,16 +115,18 @@
         module_args:
           user: "{{ item.user }}"
           role: "{{ item.role }}"
-          project: "{{ item.project | default(omit) }}"
-          domain: "{{ item.domain | default(omit) }}"
-          system: "{{ item.system | default(omit) }}"
+          project: "{{ item.project }}"
+          domain: "{{ service_ks_register_domain }}"
           region_name: "{{ service_ks_register_region_name }}"
           auth: "{{ service_ks_register_auth }}"
           interface: "{{ service_ks_register_interface }}"
           cacert: "{{ service_ks_cacert }}"
       with_items: "{{ service_ks_register_users + service_ks_register_user_roles }}"
       loop_control:
-        label: "{{ item.user }} -> {{ item.project | default(item.domain) | default(item.system) }} -> {{ item.role }}"
+        label:
+          user: "{{ item.user }}"
+          role: "{{ item.role }}"
+          project: "{{ item.project }}"
       register: service_ks_register_result
       until: service_ks_register_result is success
       retries: "{{ service_ks_register_retries }}"

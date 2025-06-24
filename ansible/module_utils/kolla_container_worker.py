@@ -28,10 +28,11 @@ class ContainerWorker(ABC):
         self.changed = False
         # Use this to store arguments to pass to exit_json().
         self.result = {}
+        self._cgroupns_mode_supported = True
 
         self.systemd = SystemdWorker(self.params)
 
-        # NOTE(mgoddard): The names used by Docker are inconsistent between
+        # NOTE(mgoddard): The names used by Docker are inconsisent between
         # configuration of a container's resources and the resources in
         # container_info['HostConfig']. This provides a mapping between the
         # two.
@@ -140,6 +141,8 @@ class ContainerWorker(ABC):
         pass
 
     def compare_cgroupns_mode(self, container_info):
+        if not self._cgroupns_mode_supported:
+            return False
         new_cgroupns_mode = self.params.get('cgroupns_mode')
         if new_cgroupns_mode is None:
             # means we don't care what it is
@@ -565,14 +568,3 @@ class ContainerWorker(ABC):
     @abstractmethod
     def ensure_image(self):
         pass
-
-    def _inject_env_var(self, environment_info):
-        newenv = {
-            'KOLLA_SERVICE_NAME': self.params.get('name').replace('_', '-')
-        }
-        environment_info.update(newenv)
-        return environment_info
-
-    def _format_env_vars(self):
-        env = self._inject_env_var(self.params.get('environment'))
-        return {k: "" if env[k] is None else env[k] for k in env}

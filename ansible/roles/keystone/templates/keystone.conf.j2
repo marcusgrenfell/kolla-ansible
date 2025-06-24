@@ -16,7 +16,7 @@ policy_file = {{ keystone_policy_file }}
 {% endif %}
 
 [database]
-connection = mysql+pymysql://{{ keystone_database_user }}:{{ keystone_database_password }}@{{ keystone_database_address }}/{{ keystone_database_name }}{{ '?ssl_ca=' ~ openstack_cacert if keystone_database_enable_tls_internal | bool }}
+connection = mysql+pymysql://{{ keystone_database_user }}:{{ keystone_database_password }}@{{ keystone_database_address }}/{{ keystone_database_name }}
 connection_recycle_time = {{ database_connection_recycle_time }}
 max_pool_size = {{ database_max_pool_size }}
 max_retries = -1
@@ -60,12 +60,6 @@ driver = noop
 {% endif %}
 
 [oslo_messaging_rabbit]
-{% if om_enable_queue_manager | bool %}
-use_queue_manager = true
-{% if service_name == 'keystone-api' %}
-processname = {{ service_name }}
-{% endif %}
-{% endif %}
 heartbeat_in_pthread = {{ service_name == 'keystone' }}
 {% if om_enable_rabbitmq_tls | bool %}
 ssl = true
@@ -76,13 +70,6 @@ amqp_durable_queues = true
 {% endif %}
 {% if om_enable_rabbitmq_quorum_queues | bool %}
 rabbit_quorum_queue = true
-{% if om_enable_rabbitmq_stream_fanout | bool %}
-rabbit_stream_fanout = true
-rabbit_qos_prefetch_count = {{ om_rabbitmq_qos_prefetch_count }}
-{% endif %}
-{% if om_enable_rabbitmq_transient_quorum_queue | bool %}
-rabbit_transient_quorum_queue = true
-{% endif %}
 {% endif %}
 
 {% if enable_osprofiler | bool %}
@@ -111,9 +98,4 @@ remote_id_attribute = {{ keystone_remote_id_attribute_oidc }}
 
 [auth]
 methods = password,token,openid,application_credential
-{% endif %}
-
-{% if om_enable_queue_manager | bool %}
-[oslo_concurrency]
-lock_path = /var/lib/keystone/tmp
 {% endif %}

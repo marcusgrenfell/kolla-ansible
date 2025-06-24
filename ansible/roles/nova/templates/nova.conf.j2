@@ -122,7 +122,7 @@ password = {{ nova_keystone_password }}
 cafile = {{ openstack_cacert }}
 region_name = {{ openstack_region_name }}
 
-memcache_security_strategy = {{ memcache_security_strategy }}
+memcache_security_strategy = ENCRYPT
 memcache_secret_key = {{ memcache_secret_key }}
 memcached_servers = {% for host in groups['memcached'] %}{{ 'api' | kolla_address(host) | put_address_in_context('memcache') }}:{{ memcached_port }}{% if not loop.last %},{% endif %}{% endfor %}
 
@@ -139,12 +139,6 @@ driver = noop
 {% endif %}
 
 [oslo_messaging_rabbit]
-{% if om_enable_queue_manager | bool %}
-use_queue_manager = true
-{% if service_name == 'nova-api' or service_name == 'nova-metadata' %}
-processname = {{ service_name }}
-{% endif %}
-{% endif %}
 heartbeat_in_pthread = {{ service_name == 'nova-api' }}
 {% if om_enable_rabbitmq_tls | bool %}
 ssl = true
@@ -155,13 +149,6 @@ amqp_durable_queues = true
 {% endif %}
 {% if om_enable_rabbitmq_quorum_queues | bool %}
 rabbit_quorum_queue = true
-{% if om_enable_rabbitmq_stream_fanout | bool %}
-rabbit_stream_fanout = true
-rabbit_qos_prefetch_count = {{ om_rabbitmq_qos_prefetch_count }}
-{% endif %}
-{% if om_enable_rabbitmq_transient_quorum_queue | bool %}
-rabbit_transient_quorum_queue = true
-{% endif %}
 {% endif %}
 
 {% if service_name in nova_services_require_policy_json and nova_policy_file is defined %}

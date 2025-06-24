@@ -7,7 +7,10 @@
     group: "{{ config_owner_group }}"
     mode: "0770"
   become: true
-  with_dict: "{{ manila_services | select_services_enabled_and_mapped_to_host }}"
+  when:
+    - inventory_hostname in groups[item.value.group]
+    - item.value.enabled | bool
+  with_dict: "{{ manila_services }}"
 
 - include_tasks: external_ceph.yml
   when:
@@ -43,7 +46,10 @@
     dest: "{{ node_config_directory }}/{{ item.key }}/config.json"
     mode: "0660"
   become: true
-  with_dict: "{{ manila_services | select_services_enabled_and_mapped_to_host }}"
+  when:
+    - inventory_hostname in groups[item.value.group]
+    - item.value.enabled | bool
+  with_dict: "{{ manila_services }}"
   notify:
     - "Restart {{ item.key }} container"
 
@@ -62,7 +68,9 @@
   become: true
   when:
     - item.key in [ "manila-api", "manila-data", "manila-scheduler" ]
-  with_dict: "{{ manila_services | select_services_enabled_and_mapped_to_host }}"
+    - inventory_hostname in groups[item.value.group]
+    - item.value.enabled | bool
+  with_dict: "{{ manila_services }}"
   notify:
     - Restart {{ item.key }} container
 
@@ -82,7 +90,9 @@
     dest: "{{ node_config_directory }}/{{ item }}/manila.conf"
     mode: "0660"
   become: true
-  when: service | service_enabled_and_mapped_to_host
+  when:
+    - inventory_hostname in groups[service.group]
+    - service.enabled | bool
   with_items:
     - "manila-share"
   notify:
@@ -95,6 +105,8 @@
     mode: "0660"
   when:
     - manila_policy_file is defined
-  with_dict: "{{ manila_services | select_services_enabled_and_mapped_to_host }}"
+    - inventory_hostname in groups[item.value.group]
+    - item.value.enabled | bool
+  with_dict: "{{ manila_services }}"
   notify:
     - "Restart {{ item.key }} container"

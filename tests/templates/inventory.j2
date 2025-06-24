@@ -141,6 +141,9 @@ control
 [rabbitmq:children]
 control
 
+[outward-rabbitmq:children]
+control
+
 [keystone:children]
 control
 
@@ -164,6 +167,9 @@ control
 [cloudkitty:children]
 control
 
+[freezer:children]
+control
+
 [memcached:children]
 control
 
@@ -179,10 +185,19 @@ control
 [heat:children]
 control
 
+[murano:children]
+control
+
+[solum:children]
+control
+
 [ironic:children]
 control
 
 [magnum:children]
+control
+
+[sahara:children]
 control
 
 [mistral:children]
@@ -210,6 +225,12 @@ control
 [trove:children]
 control
 
+[senlin:children]
+control
+
+[vitrage:children]
+control
+
 [watcher:children]
 control
 
@@ -225,6 +246,9 @@ control
 [bifrost:children]
 deployment
 
+[zookeeper:children]
+control
+
 [zun:children]
 control
 
@@ -236,12 +260,6 @@ control
 
 [venus:children]
 monitoring
-
-[letsencrypt:children]
-loadbalancer
-
-[skyline:children]
-control
 
 # Additional control implemented here. These groups allow you to control which
 # services run on which hosts at a per-service level.
@@ -352,6 +370,13 @@ cloudkitty
 [cloudkitty-processor:children]
 cloudkitty
 
+# Freezer
+[freezer-api:children]
+freezer
+
+[freezer-scheduler:children]
+freezer
+
 # iSCSI
 [iscsid:children]
 compute
@@ -407,6 +432,13 @@ heat
 [heat-engine:children]
 heat
 
+# Murano
+[murano-api:children]
+murano
+
+[murano-engine:children]
+murano
+
 # Ironic
 [ironic-api:children]
 ironic
@@ -429,6 +461,32 @@ magnum
 
 [magnum-conductor:children]
 magnum
+
+# Sahara
+[sahara-api:children]
+sahara
+
+[sahara-engine:children]
+sahara
+
+# Solum
+[solum-api:children]
+solum
+
+[solum-worker:children]
+solum
+
+[solum-deployer:children]
+solum
+
+[solum-conductor:children]
+solum
+
+[solum-application-deployment:children]
+solum
+
+[solum-image-builder:children]
+solum
 
 # Mistral
 [mistral-api:children]
@@ -514,6 +572,19 @@ watcher
 [watcher-applier:children]
 watcher
 
+# Senlin
+[senlin-api:children]
+senlin
+
+[senlin-conductor:children]
+senlin
+
+[senlin-engine:children]
+senlin
+
+[senlin-health-manager:children]
+senlin
+
 # Octavia
 [octavia-api:children]
 octavia
@@ -576,6 +647,19 @@ tacker
 [tacker-conductor:children]
 tacker
 
+# Vitrage
+[vitrage-api:children]
+vitrage
+
+[vitrage-notifier:children]
+vitrage
+
+[vitrage-graph:children]
+vitrage
+
+[vitrage-ml:children]
+vitrage
+
 # Blazar
 [blazar-api:children]
 blazar
@@ -594,11 +678,8 @@ storage
 [prometheus-mysqld-exporter:children]
 mariadb
 
-# TODO(dougszu): Remove in D cycle
-{% if is_upgrade %}
 [prometheus-haproxy-exporter:children]
 loadbalancer
-{% endif %}
 
 [prometheus-memcached-exporter:children]
 memcached
@@ -625,11 +706,8 @@ monitoring
 [prometheus-libvirt-exporter:children]
 compute
 
-{% if is_upgrade | bool %}
-{# TODO: Remove me in 2025.2 #}
 [prometheus-msteams:children]
 prometheus-alertmanager
-{% endif %}
 
 # NOTE(yoctozepto): In CI we want to test Masakari HA but not of other services,
 # to conserve the resources. Hence, we set Masakari groups to use both
@@ -674,16 +752,3 @@ venus
 
 [venus-manager:children]
 venus
-
-[letsencrypt-webserver:children]
-letsencrypt
-
-[letsencrypt-lego:children]
-letsencrypt
-
-# Skyline
-[skyline-apiserver:children]
-skyline
-
-[skyline-console:children]
-skyline

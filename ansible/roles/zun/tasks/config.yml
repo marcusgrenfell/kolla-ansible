@@ -7,7 +7,10 @@
     group: "{{ config_owner_group }}"
     mode: "0770"
   become: true
-  with_dict: "{{ zun_services | select_services_enabled_and_mapped_to_host }}"
+  when:
+    - inventory_hostname in groups[item.value.group]
+    - item.value.enabled | bool
+  with_dict: "{{ zun_services }}"
 
 - include_tasks: external_ceph.yml
   when:
@@ -43,7 +46,10 @@
     dest: "{{ node_config_directory }}/{{ item.key }}/config.json"
     mode: "0660"
   become: true
-  with_dict: "{{ zun_services | select_services_enabled_and_mapped_to_host }}"
+  when:
+    - item.value.enabled | bool
+    - inventory_hostname in groups[item.value.group]
+  with_dict: "{{ zun_services }}"
   notify:
     - Restart {{ item.key }} container
 
@@ -60,7 +66,10 @@
     dest: "{{ node_config_directory }}/{{ item.key }}/zun.conf"
     mode: "0660"
   become: true
-  with_dict: "{{ zun_services | select_services_enabled_and_mapped_to_host }}"
+  when:
+    - item.value.enabled | bool
+    - inventory_hostname in groups[item.value.group]
+  with_dict: "{{ zun_services }}"
   notify:
     - Restart {{ item.key }} container
 
@@ -72,7 +81,9 @@
     dest: "{{ node_config_directory }}/zun-api/wsgi-zun.conf"
     mode: "0660"
   become: true
-  when: service | service_enabled_and_mapped_to_host
+  when:
+    - inventory_hostname in groups[service.group]
+    - service.enabled | bool
   notify:
     - Restart zun-api container
 
@@ -84,6 +95,7 @@
   become: true
   when:
     - zun_policy_file is defined
-  with_dict: "{{ zun_services | select_services_enabled_and_mapped_to_host }}"
+    - inventory_hostname in groups[item.value.group]
+  with_dict: "{{ zun_services }}"
   notify:
     - Restart {{ item.key }} container

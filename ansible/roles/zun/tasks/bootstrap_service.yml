@@ -3,7 +3,7 @@
   vars:
     zun_api: "{{ zun_services['zun-api'] }}"
   become: true
-  kolla_container:
+  kolla_docker:
     action: "start_container"
     common_options: "{{ docker_common_options }}"
     detach: False

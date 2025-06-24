@@ -1,4 +1,0 @@
----
-upgrade:
-  - |
-    Support for deploying ``Senlin`` has been dropped.

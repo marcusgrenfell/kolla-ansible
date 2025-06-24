@@ -1,10 +1,12 @@
 ---
 - name: Stop glance service
   vars:
-    service: "{{ glance_services['glance-api'] }}"
+    glance_api: "{{ glance_services['glance-api'] }}"
   become: true
-  kolla_container:
+  kolla_docker:
     action: "stop_container"
     common_options: "{{ docker_common_options }}"
-    name: "{{ service.container_name }}"
-  when: service | service_enabled_and_mapped_to_host
+    name: "{{ glance_api.container_name }}"
+  when:
+    - glance_api.host_in_groups | bool
+    - glance_api.enabled | bool

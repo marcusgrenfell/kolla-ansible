@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from importlib.machinery import SourceFileLoader
+import imp
 import os
 
 from io import StringIO
@@ -25,8 +25,7 @@ MERGE_CONFIG_FILE = os.path.join(PROJECT_DIR,
                                  'ansible/action_plugins/merge_configs.py')
 
 
-merge_configs = SourceFileLoader('merge_configs',
-                                 MERGE_CONFIG_FILE).load_module()
+merge_configs = imp.load_source('merge_configs', MERGE_CONFIG_FILE)
 
 TESTA = '''[DEFAULT]
 key1 = b

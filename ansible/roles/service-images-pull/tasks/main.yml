@@ -3,7 +3,7 @@
   vars:
     service: "{{ item.value }}"
   become: true
-  kolla_container:
+  kolla_docker:
     action: "pull_image"
     common_options: "{{ docker_common_options }}"
     image: "{{ service.image }}"

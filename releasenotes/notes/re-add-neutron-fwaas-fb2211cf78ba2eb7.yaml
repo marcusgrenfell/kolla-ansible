@@ -1,5 +1,0 @@
----
-features:
-  - |
-    Support for neutron-fwaas v2 has been re-added.
-    Set `enable_neutron_fwaas: yes` to enable.

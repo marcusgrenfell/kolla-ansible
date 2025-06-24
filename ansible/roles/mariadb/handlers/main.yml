@@ -4,7 +4,7 @@
     service_name: "mariadb"
     service: "{{ mariadb_services[service_name] }}"
   become: true
-  kolla_container:
+  kolla_docker:
     action: "start_container"
     common_options: "{{ docker_common_options }}"
     environment:
@@ -60,7 +60,7 @@
     - groups[mariadb_shard_group + '_port_alive_True'] is defined
     - inventory_hostname in groups[mariadb_shard_group + '_port_alive_True']
     - kolla_action != "config"
-  listen: Restart mariadb container
+  listen: restart mariadb
 
 - name: Start MariaDB on new nodes
   group_by:
@@ -70,14 +70,14 @@
     - groups[mariadb_shard_group + '_port_alive_False'] is defined
     - inventory_hostname in groups[mariadb_shard_group + '_port_alive_False']
     - kolla_action != "config"
-  listen: Restart mariadb container
+  listen: restart mariadb
 
 - name: Restart mariadb-clustercheck container
   vars:
     service_name: "mariadb-clustercheck"
     service: "{{ mariadb_services[service_name] }}"
   become: true
-  kolla_container:
+  kolla_docker:
     action: "recreate_or_restart_container"
     common_options: "{{ docker_common_options }}"
     image: "{{ service.image }}"
@@ -86,7 +86,6 @@
     dimensions: "{{ service.dimensions }}"
     environment: "{{ service.environment }}"
   listen:
-    - Restart mariadb-clustercheck container
+    - restart mariadb-clustercheck
   when:
     - kolla_action != "config"
-    - service | service_enabled_and_mapped_to_host

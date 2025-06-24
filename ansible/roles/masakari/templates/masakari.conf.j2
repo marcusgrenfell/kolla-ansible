@@ -36,7 +36,7 @@ region_name = {{ openstack_region_name }}
 cafile = {{ openstack_cacert }}
 
 {% if enable_memcached | bool %}
-memcache_security_strategy = {{ memcache_security_strategy }}
+memcache_security_strategy = ENCRYPT
 memcache_secret_key = {{ memcache_secret_key }}
 memcached_servers = {% for host in groups['memcached'] %}{{ 'api' | kolla_address(host) | put_address_in_context('memcache') }}:{{ memcached_port }}{% if not loop.last %},{% endif %}{% endfor %}
 {% endif %}
@@ -51,12 +51,6 @@ driver = noop
 {% endif %}
 
 [oslo_messaging_rabbit]
-{% if om_enable_queue_manager | bool %}
-use_queue_manager = true
-{% if service_name == 'masakari-api' %}
-processname = {{ service_name }}
-{% endif %}
-{% endif %}
 heartbeat_in_pthread = {{ service_name == 'masakari-api' }}
 {% if om_enable_rabbitmq_tls | bool %}
 ssl = true
@@ -67,13 +61,6 @@ amqp_durable_queues = true
 {% endif %}
 {% if om_enable_rabbitmq_quorum_queues | bool %}
 rabbit_quorum_queue = true
-{% if om_enable_rabbitmq_stream_fanout | bool %}
-rabbit_stream_fanout = true
-rabbit_qos_prefetch_count = {{ om_rabbitmq_qos_prefetch_count }}
-{% endif %}
-{% if om_enable_rabbitmq_transient_quorum_queue | bool %}
-rabbit_transient_quorum_queue = true
-{% endif %}
 {% endif %}
 
 [oslo_middleware]
@@ -92,13 +79,6 @@ connection = mysql+pymysql://{{ masakari_database_user }}:{{ masakari_database_p
 {% if masakari_coordination_backend == 'redis' %}
 backend_url = {{ redis_connection_string }}
 {% elif masakari_coordination_backend == 'etcd' %}
-# NOTE(jan.gutter): etcd v3.4 removed the default `v3alpha` api_version. Until
-# tooz defaults to a newer version, we should explicitly specify `v3`
-backend_url = etcd3+{{ internal_protocol }}://{{ kolla_internal_fqdn }}:{{ etcd_client_port }}?api_version=v3{% if openstack_cacert %}?ca_cert={{ openstack_cacert }}{% endif %}
+backend_url = etcd3+{{ internal_protocol }}://{{ kolla_internal_fqdn }}:{{ etcd_client_port }}{% if openstack_cacert %}?ca_cert={{ openstack_cacert }}{% endif %}
 {% endif %}
-{% endif %}
-
-{% if om_enable_queue_manager | bool %}
-[oslo_concurrency]
-lock_path = /var/lib/masakari/tmp
 {% endif %}

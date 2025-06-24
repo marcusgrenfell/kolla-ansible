@@ -15,9 +15,6 @@
 
 - name: Install cephadm
   apt:
-    name:
-      - cephadm
-      - python3-jinja2
-      - python3-yaml
+    name: cephadm
     install_recommends: False
   become: True

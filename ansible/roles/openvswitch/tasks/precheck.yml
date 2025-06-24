@@ -8,7 +8,6 @@
 - name: Get container facts
   become: true
   kolla_container_facts:
-    action: get_containers
     container_engine: "{{ kolla_container_engine }}"
     name:
       - openvswitch_db
@@ -17,7 +16,7 @@
 
 - name: Checking free port for OVSDB
   vars:
-    service: "{{ openvswitch_services['openvswitch-db-server'] }}"
+    openvswitch_db: "{{ openvswitch_services['openvswitch-db-server'] }}"
   wait_for:
     host: "{{ api_interface_address }}"
     port: "{{ ovsdb_port }}"
@@ -26,4 +25,5 @@
     state: stopped
   when:
     - container_facts['openvswitch_db'] is not defined
-    - service | service_enabled_and_mapped_to_host
+    - inventory_hostname in groups[openvswitch_db.group]
+    - openvswitch_db.enabled | bool

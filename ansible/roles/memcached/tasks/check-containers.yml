@@ -3,7 +3,7 @@
   vars:
     service: "{{ memcached_services.memcached }}"
   become: true
-  kolla_container:
+  kolla_docker:
     action: "compare_container"
     common_options: "{{ docker_common_options }}"
     name: "{{ service.container_name }}"
@@ -11,5 +11,7 @@
     volumes: "{{ service.volumes }}"
     dimensions: "{{ service.dimensions }}"
     healthcheck: "{{ service.healthcheck | default(omit) }}"
-  when: service | service_enabled_and_mapped_to_host
+  when:
+    - inventory_hostname in groups[service.group]
+    - service.enabled | bool
   notify: Restart memcached container

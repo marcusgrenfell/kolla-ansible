@@ -1,5 +1,0 @@
----
-features:
-  - |
-    The ``ceilometer/pipeline.yaml`` file is now handled as a template
-    file.

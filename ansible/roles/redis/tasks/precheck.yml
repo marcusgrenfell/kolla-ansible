@@ -8,7 +8,6 @@
 - name: Get container facts
   become: true
   kolla_container_facts:
-    action: get_containers
     container_engine: "{{ kolla_container_engine }}"
     name:
       - redis
@@ -17,7 +16,7 @@
 
 - name: Checking free port for Redis
   vars:
-    service: "{{ redis_services['redis'] }}"
+    redis: "{{ redis_services['redis'] }}"
   wait_for:
     host: "{{ api_interface_address }}"
     port: "{{ redis_port }}"
@@ -26,4 +25,5 @@
     state: stopped
   when:
     - container_facts['redis'] is not defined
-    - service | service_enabled_and_mapped_to_host
+    - inventory_hostname in groups[redis.group]
+    - redis.enabled | bool

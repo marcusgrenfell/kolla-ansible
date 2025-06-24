@@ -1,4 +1,0 @@
----
-fixes:
-  - |
-    nova_upgrade_checks container uses a newly generated config.json

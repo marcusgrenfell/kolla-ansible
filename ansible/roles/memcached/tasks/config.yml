@@ -20,5 +20,7 @@
   become: true
   with_items:
     - "memcached"
-  when: service | service_enabled_and_mapped_to_host
+  when:
+    - inventory_hostname in groups[service.group]
+    - service.enabled | bool
   notify: Restart memcached container

@@ -2,7 +2,6 @@
 # TODO(kevko) Remove in E cycle
 - name: Remove old nova_libvirt_secrets container volume
   become: true
-  kolla_container:
-    container_engine: "{{ kolla_container_engine }}"
+  kolla_docker:
     action: "remove_volume"
     name: nova_libvirt_secrets

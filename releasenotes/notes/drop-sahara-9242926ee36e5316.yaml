@@ -1,4 +1,0 @@
----
-upgrade:
-  - |
-    Support for deploying ``Sahara`` has been dropped.

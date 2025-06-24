@@ -1,4 +1,0 @@
----
-upgrade:
-  - |
-    Adds support for ``Ubuntu Noble Numbat 24.04`` as a host operating system.

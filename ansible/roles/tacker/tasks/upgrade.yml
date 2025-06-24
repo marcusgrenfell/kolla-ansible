@@ -13,8 +13,7 @@
     service_name: "tacker-conductor"
     service: "{{ tacker_services[service_name] }}"
   become: true
-  kolla_container:
-    common_options: "{{ docker_common_options }}"
+  kolla_docker:
     action: "stop_and_remove_container"
     name: "{{ service.container_name }}"
   when:
@@ -25,8 +24,7 @@
     service_name: "tacker-server"
     service: "{{ tacker_services[service_name] }}"
   become: true
-  kolla_container:
-    common_options: "{{ docker_common_options }}"
+  kolla_docker:
     action: "stop_and_remove_container"
     name: "{{ service.container_name }}"
   when:

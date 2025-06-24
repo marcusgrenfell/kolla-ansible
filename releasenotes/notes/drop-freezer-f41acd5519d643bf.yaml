@@ -1,4 +1,0 @@
----
-upgrade:
-  - |
-    Support for deploying ``Freezer`` has been dropped.

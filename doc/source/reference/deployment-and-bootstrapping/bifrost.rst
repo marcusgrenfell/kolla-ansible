@@ -284,15 +284,13 @@ For development:
 
 .. code-block:: console
 
-   pip install -e ./kolla-ansible
-   kolla-ansible deploy-bifrost
-
+   cd kolla-ansible
+   tools/kolla-ansible deploy-bifrost
 
 For Production:
 
 .. code-block:: console
 
-   pip install -U ./kolla-ansible
    kolla-ansible deploy-bifrost
 
 Deploy Bifrost manually
@@ -378,14 +376,12 @@ For Development:
 
 .. code-block:: console
 
-   pip install -e ./kolla-ansible
-   kolla-ansible deploy-servers
+   tools/kolla-ansible deploy-servers
 
 For Production:
 
 .. code-block:: console
 
-   pip install -U ./kolla-ansible
    kolla-ansible deploy-servers
 
 Manually

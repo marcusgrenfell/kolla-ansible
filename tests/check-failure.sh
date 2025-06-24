@@ -13,11 +13,6 @@ check_podman_failures() {
         --filter status=paused \
         --filter status=exited \
         --filter status=unknown)
-
-    for container in $failed_containers; do
-        sudo podman inspect $container
-        sudo podman logs $container
-    done
 }
 
 
@@ -32,18 +27,13 @@ check_docker_failures() {
     # paused, exited and dead. Containers without running status are treated as
     # failure. removing is added in docker 1.13, just ignore it now.
     # In addition to that, containers in unhealthy state (from healthchecks)
-    # are treated as failure.
+    # are trated as failure.
     failed_containers=$(sudo docker ps -a --format "{{.Names}}" \
         --filter status=created \
         --filter status=restarting \
         --filter status=paused \
         --filter status=exited \
         --filter status=dead)
-
-    for container in $failed_containers; do
-        sudo docker inspect $container
-        sudo docker logs $container
-    done
 }
 
 

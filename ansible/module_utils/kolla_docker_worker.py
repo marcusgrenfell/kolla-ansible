@@ -12,12 +12,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# FIXME(yoctozepto): restart_policy is *not* checked in the container
+
 import docker
 import json
 import os
 
 from ansible.module_utils.kolla_container_worker import COMPARE_CONFIG_CMD
 from ansible.module_utils.kolla_container_worker import ContainerWorker
+
+from distutils.version import StrictVersion
 
 
 def get_docker_client():
@@ -36,8 +40,13 @@ class DockerWorker(ContainerWorker):
 
         self.dc = get_docker_client()(**options)
 
-        self._dimensions_kernel_memory_removed = True
-        self.dimension_map.pop('kernel_memory', None)
+        self._cgroupns_mode_supported = (
+            StrictVersion(self.dc._version) >= StrictVersion('1.41'))
+        self._dimensions_kernel_memory_removed = (
+            StrictVersion(self.dc._version) >= StrictVersion('1.42'))
+
+        if self._dimensions_kernel_memory_removed:
+            self.dimension_map.pop('kernel_memory', None)
 
     def generate_tls(self):
         tls = {'verify': self.params.get('tls_verify')}
@@ -297,11 +306,12 @@ class DockerWorker(ContainerWorker):
 
         host_config = self.dc.create_host_config(**options)
 
-        # NOTE(yoctozepto): python-docker does not support CgroupnsMode
-        # natively so we stuff it in manually.
-        cgroupns_mode = self.params.get('cgroupns_mode')
-        if cgroupns_mode is not None:
-            host_config['CgroupnsMode'] = cgroupns_mode
+        if self._cgroupns_mode_supported:
+            # NOTE(yoctozepto): python-docker does not support CgroupnsMode
+            # natively so we stuff it in manually.
+            cgroupns_mode = self.params.get('cgroupns_mode')
+            if cgroupns_mode is not None:
+                host_config['CgroupnsMode'] = cgroupns_mode
 
         # detached containers should only log to journald
         if self.params.get('detach'):
@@ -309,6 +319,17 @@ class DockerWorker(ContainerWorker):
                 type=docker.types.LogConfig.types.NONE)
 
         return host_config
+
+    def _inject_env_var(self, environment_info):
+        newenv = {
+            'KOLLA_SERVICE_NAME': self.params.get('name').replace('_', '-')
+        }
+        environment_info.update(newenv)
+        return environment_info
+
+    def _format_env_vars(self):
+        env = self._inject_env_var(self.params.get('environment'))
+        return {k: "" if env[k] is None else env[k] for k in env}
 
     def build_container_options(self):
         volumes, binds = self.generate_volumes()

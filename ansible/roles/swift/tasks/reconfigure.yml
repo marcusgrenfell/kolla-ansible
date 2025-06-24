@@ -31,8 +31,7 @@
 
 - name: Ensuring the containers up
   become: true
-  kolla_container:
-    common_options: "{{ docker_common_options }}"
+  kolla_docker:
     name: "{{ item.name }}"
     action: "get_container_state"
   register: container_state
@@ -58,8 +57,7 @@
 # just remove the container and start again
 - name: Containers config strategy
   become: true
-  kolla_container:
-    common_options: "{{ docker_common_options }}"
+  kolla_docker:
     name: "{{ item.name }}"
     action: "get_container_env"
   register: container_envs
@@ -69,8 +67,7 @@
 
 - name: Remove the containers
   become: true
-  kolla_container:
-    common_options: "{{ docker_common_options }}"
+  kolla_docker:
     name: "{{ item[0]['name'] }}"
     action: "remove_container"
   register: remove_containers
@@ -90,8 +87,7 @@
 
 - name: Restart containers
   become: true
-  kolla_container:
-    common_options: "{{ docker_common_options }}"
+  kolla_docker:
     name: "{{ item[0]['name'] }}"
     action: "restart_container"
   when:
