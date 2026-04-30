@@ -36,6 +36,7 @@ control
 
 [tls-backend:children]
 control
+network
 
 [grafana:children]
 monitoring
@@ -132,7 +133,6 @@ control
 
 [cyborg:children]
 control
-compute
 
 [tacker:children]
 control
