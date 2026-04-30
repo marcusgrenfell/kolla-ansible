@@ -72,7 +72,7 @@ using the ``multinode`` inventory:
 
 .. code-block:: console
 
-  kolla-ansible -i ~/multinode certificates
+  kolla-ansible certificates -i ~/multinode
 
 TLS Configuration for internal/external VIP
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -315,6 +315,28 @@ to the HAProxy containers using SSH.
   admin access level. This is needed so Let's Encrypt can interact
   with HAProxy.
 
+You can configure separate ACME servers for internal and external
+certificate requests by setting server URL on
+``letsencrypt_internal_cert_server`` and
+``letsencrypt_external_cert_server`` respectively.
+The default is external certificate ACME server set to
+``https://acme-v02.api.letsencrypt.org/directory``.
+
+.. list-table:: Let's Encrypt management
+   :widths: 28 72
+   :header-rows: 1
+
+   * - Desired outcome
+     - Settings
+   * - External only (default)
+     - Enable Let's Encrypt; no further changes.
+   * - External + internal
+     - Set ``letsencrypt_internal_cert_server`` and ensure it is reachable
+       from the controller.
+   * - Internal only
+     - Set ``letsencrypt_external_cert_server: ""`` and set
+       ``letsencrypt_internal_cert_server``.
+
 .. _admin-tls-generating-a-private-ca:
 
 Generating a Private Certificate Authority
@@ -337,7 +359,7 @@ configuration file and the inventory file:
 
 .. code-block:: console
 
-  kolla-ansible -i multinode certificates
+  kolla-ansible certificates -i multinode
 
 The ``certificates`` role performs the following actions:
 

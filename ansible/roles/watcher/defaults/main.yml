@@ -15,6 +15,8 @@ watcher_services:
         external: false
         port: "{{ watcher_api_port }}"
         listen_port: "{{ watcher_api_listen_port }}"
+        backend_http_extra:
+          - "option httpchk GET /"
       watcher_api_external:
         enabled: "{{ enable_watcher }}"
         mode: "http"
@@ -22,6 +24,8 @@ watcher_services:
         external_fqdn: "{{ watcher_external_fqdn }}"
         port: "{{ watcher_api_public_port }}"
         listen_port: "{{ watcher_api_listen_port }}"
+        backend_http_extra:
+          - "option httpchk GET /"
   watcher-applier:
     container_name: watcher_applier
     group: watcher-applier
@@ -133,21 +137,21 @@ watcher_api_default_volumes:
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "{{ kolla_dev_repos_directory ~ '/watcher:/dev-mode/watcher' if watcher_dev_mode | bool else '' }}"
   - "kolla_logs:/var/log/kolla/"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
 watcher_applier_default_volumes:
   - "{{ node_config_directory }}/watcher-applier/:{{ container_config_directory }}/:ro"
   - "/etc/localtime:/etc/localtime:ro"
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "{{ kolla_dev_repos_directory ~ '/watcher:/dev-mode/watcher' if watcher_dev_mode | bool else '' }}"
   - "kolla_logs:/var/log/kolla/"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
 watcher_engine_default_volumes:
   - "{{ node_config_directory }}/watcher-engine/:{{ container_config_directory }}/:ro"
   - "/etc/localtime:/etc/localtime:ro"
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "{{ kolla_dev_repos_directory ~ '/watcher:/dev-mode/watcher' if watcher_dev_mode | bool else '' }}"
   - "kolla_logs:/var/log/kolla/"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
 
 watcher_extra_volumes: "{{ default_extra_volumes }}"
 watcher_api_extra_volumes: "{{ watcher_extra_volumes }}"

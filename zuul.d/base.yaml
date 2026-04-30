@@ -8,16 +8,8 @@
       ansible_core_version_constraint: >-
         {{ ansible_core_version_slurp if is_slurp else ansible_core_version_min if is_upgrade or ansible_facts.distribution != "Ubuntu" else ansible_core_version_max }}
       ansible_core_version_slurp: "==2.16.*"
-      ansible_core_version_max: "==2.17.*"
-      ansible_core_version_min: "==2.16.*"
-      # Test latest ansible-core version on Ubuntu, minimum supported on others.
-      # Use SLURP version (two releases back) on SLURP upgrades.
-      # TODO(mnasiadka): Remove in D.
-      ansible_version_constraint: >-
-          {{ ansible_version_slurp if is_slurp else ansible_version_min if is_upgrade or ansible_facts.distribution != "Ubuntu" else ansible_version_max }}
-      ansible_version_slurp: "==9.*"
-      ansible_version_min: "==9.*"
-      ansible_version_max: "==10.*"
+      ansible_core_version_max: "==2.18.*"
+      ansible_core_version_min: "==2.17.*"
       # NOTE(mgoddard): Test the use of interface names with dashes.
       api_interface_name: "vxlan-0"
       api_network_prefix: "192.0.2."
@@ -36,7 +28,7 @@
       neutron_tenant_network_dns_server: "8.8.8.8"
       neutron_tenant_network_prefix: "203.0.113."
       neutron_tenant_network_prefix_length: "24"
-      previous_release: "2024.1"
+      previous_release: "2024.2"
       scenario: core
       tls_enabled: false
       virt_type: qemu
@@ -56,6 +48,7 @@
       - openstack/requirements
     irrelevant-files:
       - ^.*\.rst$
+      - ^bindep.txt$
       - ^doc/.*
       - ^releasenotes/.*$
       - ^deploy-guide/.*$
@@ -80,8 +73,10 @@
       - ^ansible/group_vars/all.yml
       - ^ansible/roles/common/
       - ^requirements-core.yml
-      - ^tests/templates/(inventory|globals-default.j2)
+      - ^tests/check-logs.sh
+      - ^tests/get_logs.sh
       - ^tests/(pre|run).yml
+      - ^tests/templates/(inventory|globals-default.j2)
 
 - job:
     name: kolla-ansible-kvm-base
@@ -107,6 +102,7 @@
       neutron_tenant_network_prefix_length: "64"
       neutron_tenant_network_dns_server: 2001:4860:4860::8888
       address_family: 'ipv6'
+      scenario: ipv6
 
 - job:
     name: kolla-ansible-bifrost-base
@@ -146,20 +142,6 @@
       - ^tests/test-dashboard.sh
     vars:
       scenario: zun
-
-- job:
-    name: kolla-ansible-swift-base
-    parent: kolla-ansible-scenario-base
-    voting: false
-    files: !inherit
-      - ^ansible/roles/(glance|swift)/
-      - ^tests/setup_disks.sh
-      - ^tests/init-swift.sh
-      - ^tests/test-core-openstack.sh
-      - ^tests/test-dashboard.sh
-      - ^tests/test-swift.sh
-    vars:
-      scenario: swift
 
 - job:
     name: kolla-ansible-cephadm-base
@@ -207,8 +189,9 @@
     parent: kolla-ansible-scenario-base
     voting: true
     files: !inherit
-      - ^ansible/roles/mariadb/
+      - ^ansible/roles/(loadbalancer|mariadb|proxysql-config)/
       - ^tests/test-mariadb.sh
+      - ^tests/test-proxysql-upgrade.sh
     vars:
       scenario: mariadb
 
@@ -289,6 +272,7 @@
     voting: false
     files: !inherit
       - ^ansible/roles/haproxy/
+      - ^ansible/roles/loadbalancer/
       - ^kolla_ansible/kolla_url.py
     vars:
       external_api_interface_name: vxlan2
@@ -331,3 +315,14 @@
       - ^tests/test-skyline-sso.sh
     vars:
       scenario: skyline-sso
+
+- job:
+    name: kolla-ansible-container-engine-migration-base
+    parent: kolla-ansible-base
+    voting: false
+    files:
+      - ^ansible/migrate-container-engine.yml
+      - ^ansible/roles/container-engine-migration/
+      - ^tests/test-container-engine-migration.sh
+    vars:
+      scenario: container-engine-migration

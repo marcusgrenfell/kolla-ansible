@@ -1,11 +1,19 @@
 ---
-{% if ansible_os_family == 'Debian' %}
-# Force the use of python3 on Debian and Ubuntu remote hosts. These distros
-# typically have an unversioned Python interpreter which links to python2.7.
-ansible_python_interpreter: /usr/bin/python3
+# Upgrade, virtualenv exist
+{% if is_previous_release %}
+virtualenv: "{{ kolla_runtime_venv_path }}"
+ansible_python_interpreter: "{{ kolla_runtime_venv_path }}/bin/python"
+{% else %}
+# New deployment - test virtualenv creation in debian, ubuntu scenarios
+{% if base_distro in ["debian", "ubuntu"] %}
+virtualenv: "{{ kolla_runtime_venv_path }}"
+{% endif %}
 {% endif %}
 
 kolla_base_distro: "{{ base_distro }}"
+{% if base_distro_version is defined %}
+kolla_base_distro_version: "{{ base_distro_version }}"
+{% endif %}
 network_interface: "{{ api_interface_name }}"
 network_address_family: "{{ address_family }}"
 kolla_container_engine: "{{ container_engine }}"
@@ -45,7 +53,15 @@ mariadb_wsrep_extra_provider_options:
   - "evs.inactive_timeout=PT30S"
   - "evs.keepalive_period=PT3S"
 
+mariadb_monitor_connect_interval: "60000"
+mariadb_monitor_connect_timeout: "180000"
+mariadb_monitor_ping_interval: "60000"
+mariadb_monitor_ping_max_failures: "10"
+mariadb_monitor_ping_timeout: "10000"
+
 nova_compute_virt_type: "{{ virt_type }}"
+
+neutron_agents_wrappers: "yes"
 
 enable_openstack_core: "{{ openstack_core_enabled }}"
 enable_horizon: "{{ dashboard_enabled }}"
@@ -94,15 +110,20 @@ enable_cinder_backup: "no"
 enable_cinder_backend_lvm: "yes"
 {% endif %}
 
-{% if scenario == "swift" %}
-enable_swift: "yes"
+{% if scenario == "ipv6" %}
+enable_prometheus: "yes"
+enable_prometheus_openstack_exporter: "no"
 {% endif %}
 
 {% if scenario == "scenario_nfv" %}
 enable_tacker: "yes"
 enable_neutron_sfc: "yes"
 enable_mistral: "yes"
+{% if base_distro_version is defined and base_distro == 'rocky' and base_distro_version == 10 %}
+enable_valkey: "yes"
+{% else %}
 enable_redis: "yes"
+{% endif %}
 enable_barbican: "yes"
 enable_heat: "yes"
 # NOTE(yoctozepto): see https://bugs.launchpad.net/kolla-ansible/+bug/1906299
@@ -138,6 +159,12 @@ enable_mariabackup: "yes"
 {% if scenario == "cephadm" %}
 # kolla-ansible vars
 enable_cinder: "yes"
+enable_neutron_agent_ha: "yes"
+{% if base_distro_version is defined and base_distro == 'rocky' and base_distro_version  == 10 %}
+enable_valkey: "yes"
+{% else %}
+enable_redis: "yes"
+{% endif %}
 cinder_cluster_name: "kolla_ceph"
 # External Ceph
 glance_backend_ceph: "yes"
@@ -147,8 +174,6 @@ nova_backend_ceph: "yes"
 rabbitmq_cluster_partition_handling: "autoheal"
 rabbitmq_extra_config:
   cluster_keepalive_interval: 50000
-# Redis for coordination
-enable_redis: "yes"
 
 enable_ceph_rgw: "yes"
 ceph_rgw_hosts:
@@ -179,10 +204,11 @@ libvirt_tls: "yes"
 neutron_plugin_agent: "ovn"
 neutron_ovn_distributed_fip: "yes"
 neutron_enable_ovn_agent: "yes"
+ovn_sb_db_relay_count: "3"
 enable_octavia: "yes"
 octavia_provider_drivers: "ovn:OVN provider"
 octavia_provider_agents: "ovn"
-enable_redis: "yes"
+enable_valkey: "yes"
 neutron_dns_domain: "example.org."
 {% endif %}
 
@@ -215,7 +241,7 @@ octavia_amp_flavor:
   ram: 1024
   disk: 5
 octavia_network_type: "tenant"
-enable_redis: "yes"
+enable_valkey: "yes"
 {% endif %}
 
 {% if scenario == "venus" %}
@@ -245,13 +271,14 @@ placement_external_fqdn: "placement.external"
 {% endif %}
 
 {% if scenario == "lets-encrypt" %}
+enable_horizon: "yes"
 enable_letsencrypt: "yes"
-rabbitmq_enable_tls: "yes"
 letsencrypt_email: "usero@openstack.test"
-letsencrypt_cert_server: "https://pebble:14000/dir"
+letsencrypt_internal_cert_server: "https://pebble:14000/dir"
 kolla_internal_fqdn: "{{ kolla_internal_fqdn }}"
-kolla_enable_tls_backend: "no"
 kolla_admin_openrc_cacert: "{% raw %}{{ kolla_certificates_dir }}{% endraw %}/ca/pebble.crt"
+database_enable_tls_internal: "yes"
+database_enable_tls_backend: "yes"
 {% endif %}
 
 {% if scenario == "skyline" %}
@@ -263,6 +290,5 @@ enable_skyline: "yes"
 skyline_enable_sso: "yes"
 {% endif %}
 
-{% if groups['all'] | length > 1 %}
 mariadb_monitor_read_only_interval: "30000"
-{% endif %}
+mariadb_monitor_galera_healthcheck_timeout: "30000"

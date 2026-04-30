@@ -27,7 +27,7 @@ compute_driver = libvirt.LibvirtDriver
 my_ip = {{ api_interface_address }}
 
 {% if enable_ceilometer | bool %}
-instance_usage_audit = True
+instance_usage_audit = true
 instance_usage_audit_period = hour
 {% if enable_watcher | bool %}
 compute_monitors=nova.compute.monitors.cpu.virt_driver
@@ -98,7 +98,6 @@ project_domain_name = {{ default_project_domain_name }}
 endpoint_override = {{ ironic_internal_endpoint }}/v1
 {% endif %}
 
-
 [oslo_concurrency]
 lock_path = /var/lib/nova/tmp
 
@@ -110,7 +109,7 @@ num_retries = 3
 
 {% if enable_cinder | bool %}
 [cinder]
-catalog_info = volumev3:cinderv3:internalURL
+catalog_info = block-storage::internalURL
 os_region_name = {{ openstack_region_name }}
 auth_url = {{ keystone_internal_url }}
 auth_type = password
@@ -190,30 +189,21 @@ driver = noop
 {% endif %}
 
 [oslo_messaging_rabbit]
-{% if om_enable_queue_manager | bool %}
 use_queue_manager = true
 {% if service_name == "nova-compute-ironic" %}
 hostname = {{ nova_compute_ironic_custom_host | default(ansible_facts.hostname) }}-ironic
-{% endif %}
 {% endif %}
 heartbeat_in_pthread = false
 {% if om_enable_rabbitmq_tls | bool %}
 ssl = true
 ssl_ca_file = {{ om_rabbitmq_cacert }}
 {% endif %}
-{% if om_enable_rabbitmq_high_availability | bool %}
-amqp_durable_queues = true
-{% endif %}
-{% if om_enable_rabbitmq_quorum_queues | bool %}
 rabbit_quorum_queue = true
 {% if om_enable_rabbitmq_stream_fanout | bool %}
 rabbit_stream_fanout = true
 rabbit_qos_prefetch_count = {{ om_rabbitmq_qos_prefetch_count }}
 {% endif %}
-{% if om_enable_rabbitmq_transient_quorum_queue | bool %}
 rabbit_transient_quorum_queue = true
-{% endif %}
-{% endif %}
 
 {% if service_name in nova_cell_services_require_policy_json and nova_policy_file is defined %}
 [oslo_policy]

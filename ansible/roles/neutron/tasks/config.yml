@@ -19,7 +19,7 @@
 
 - include_tasks: copy-certs.yml
   when:
-    - kolla_copy_ca_into_containers | bool or neutron_enable_tls_backend | bool
+    - neutron_copy_certs
 
 - name: Creating TLS backend PEM File
   vars:
@@ -61,8 +61,6 @@
   when:
     - neutron_policy_file is defined
   with_dict: "{{ neutron_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - name: Copying over config.json files for services
   become: true
@@ -71,8 +69,6 @@
     dest: "{{ node_config_directory }}/{{ item.key }}/config.json"
     mode: "0660"
   with_dict: "{{ neutron_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - name: Copying over neutron.conf
   become: true
@@ -82,7 +78,6 @@
       - "ironic-neutron-agent"
       - "neutron-dhcp-agent"
       - "neutron-l3-agent"
-      - "neutron-linuxbridge-agent"
       - "neutron-metadata-agent"
       - "neutron-ovn-metadata-agent"
       - "neutron-metering-agent"
@@ -106,8 +101,6 @@
   when:
     - item.key in services_need_neutron_conf
   with_dict: "{{ neutron_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - name: Copying over neutron_vpnaas.conf
   become: true
@@ -127,8 +120,6 @@
     - enable_neutron_vpnaas | bool
     - item.key in services_need_neutron_vpnaas_conf
   with_dict: "{{ neutron_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - name: Copying over ssh key
   become: true
@@ -157,24 +148,6 @@
   when:
     - item.key in services_need_ml2_conf_ini
   with_dict: "{{ neutron_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
-
-- name: Copying over linuxbridge_agent.ini
-  become: true
-  vars:
-    service_name: "neutron-linuxbridge-agent"
-    service: "{{ neutron_services[service_name] }}"
-  merge_configs:
-    sources:
-      - "{{ role_path }}/templates/linuxbridge_agent.ini.j2"
-      - "{{ node_custom_config }}/neutron/linuxbridge_agent.ini"
-      - "{{ node_custom_config }}/neutron/{{ inventory_hostname }}/linuxbridge_agent.ini"
-    dest: "{{ node_config_directory }}/{{ service_name }}/linuxbridge_agent.ini"
-    mode: "0660"
-  when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over openvswitch_agent.ini
   become: true
@@ -189,8 +162,6 @@
     dest: "{{ node_config_directory }}/{{ service_name }}/openvswitch_agent.ini"
     mode: "0660"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over sriov_agent.ini
   become: true
@@ -205,8 +176,6 @@
     dest: "{{ node_config_directory }}/{{ service_name }}/sriov_agent.ini"
     mode: "0660"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over mlnx_agent.ini
   become: true
@@ -221,8 +190,6 @@
     dest: "{{ node_config_directory }}/{{ service_name }}/mlnx_agent.ini"
     mode: "0660"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over eswitchd.conf
   become: true
@@ -237,8 +204,6 @@
     dest: "{{ node_config_directory }}/{{ service_name }}/eswitchd.conf"
     mode: "0660"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over dhcp_agent.ini
   become: true
@@ -253,8 +218,6 @@
     dest: "{{ node_config_directory }}/{{ service_name }}/dhcp_agent.ini"
     mode: "0660"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over dnsmasq.conf
   become: true
@@ -270,8 +233,6 @@
     - "{{ node_custom_config }}/neutron/dnsmasq.conf"
     - "dnsmasq.conf.j2"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over l3_agent.ini
   become: true
@@ -289,8 +250,6 @@
   when:
     - item.key in services_need_l3_agent_ini
   with_dict: "{{ neutron_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - name: Copying over fwaas_driver.ini
   become: true
@@ -309,8 +268,6 @@
     - enable_neutron_fwaas | bool
     - item.key in services_need_fwaas_driver_ini
   with_dict: "{{ neutron_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - name: Copying over metadata_agent.ini
   become: true
@@ -324,8 +281,6 @@
     dest: "{{ node_config_directory }}/{{ service_name }}/metadata_agent.ini"
     mode: "0660"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over neutron_ovn_metadata_agent.ini
   become: true
@@ -339,8 +294,6 @@
     dest: "{{ node_config_directory }}/{{ service_name }}/neutron_ovn_metadata_agent.ini"
     mode: "0660"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over metering_agent.ini
   become: true
@@ -354,8 +307,6 @@
     dest: "{{ node_config_directory }}/{{ service_name }}/metering_agent.ini"
     mode: "0660"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over ironic_neutron_agent.ini
   become: true
@@ -369,8 +320,6 @@
     dest: "{{ node_config_directory }}/{{ service_name }}/ironic_neutron_agent.ini"
     mode: "0660"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over bgp_dragent.ini
   become: true
@@ -384,8 +333,6 @@
     dest: "{{ node_config_directory }}/{{ service_name }}/bgp_dragent.ini"
     mode: "0660"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over ovn_agent.ini
   become: true
@@ -399,8 +346,6 @@
     dest: "{{ node_config_directory }}/{{ service_name }}/ovn_agent.ini"
     mode: "0660"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over nsx.ini
   become: true
@@ -417,8 +362,6 @@
   when:
     - service | service_enabled_and_mapped_to_host
     - neutron_plugin_agent in ['vmware_nsxv', 'vmware_nsxv3', 'vmware_nsxp', 'vmware_dvs']
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copy neutron-l3-agent-wrapper script
   become: true
@@ -430,15 +373,12 @@
     dest: "{{ node_config_directory }}/{{ service_name }}/neutron-l3-agent-wrapper.sh"
     mode: "0770"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart {{ service_name }} container"
 
 - name: Copying over extra ml2 plugins
   become: true
   vars:
     service_name: "{{ item.0 }}"
     services_need_ml2_conf_ini:
-      - "neutron-linuxbridge-agent"
       - "neutron-openvswitch-agent"
       - "neutron-server"
   template:
@@ -453,8 +393,6 @@
   with_nested:
     - "{{ neutron_services | dictsort }}"
     - "{{ check_extra_ml2_plugins.files }}"
-  notify:
-    - "Restart {{ item.0 }} container"
 
 - name: Copying over neutron-tls-proxy.cfg
   vars:
@@ -469,8 +407,6 @@
     - "{{ node_custom_config }}/neutron/neutron-tls-proxy.cfg"
     - "neutron-tls-proxy.cfg.j2"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - Restart neutron-tls-proxy container
 
 - name: Copying over neutron_taas.conf
   become: true
@@ -490,5 +426,3 @@
     - enable_neutron_taas | bool
     - item.key in services_need_neutron_taas_conf
   with_dict: "{{ neutron_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"

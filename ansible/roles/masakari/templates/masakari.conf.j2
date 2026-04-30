@@ -23,7 +23,7 @@ max_retries = -1
 
 [keystone_authtoken]
 service_type = instance-ha
-www_authenticate_uri = {{ keystone_internal_url }}
+www_authenticate_uri = {{ keystone_public_url }}
 auth_url = {{ keystone_internal_url }}
 auth_type = password
 project_domain_name = {{ default_project_domain_name }}
@@ -31,7 +31,7 @@ user_domain_name = {{ default_user_domain_name }}
 project_name = service
 username = {{ masakari_keystone_user }}
 password = {{ masakari_keystone_password }}
-service_token_roles_required = True
+service_token_roles_required = true
 region_name = {{ openstack_region_name }}
 cafile = {{ openstack_cacert }}
 
@@ -51,33 +51,24 @@ driver = noop
 {% endif %}
 
 [oslo_messaging_rabbit]
-{% if om_enable_queue_manager | bool %}
 use_queue_manager = true
 {% if service_name == 'masakari-api' %}
 processname = {{ service_name }}
-{% endif %}
 {% endif %}
 heartbeat_in_pthread = {{ service_name == 'masakari-api' }}
 {% if om_enable_rabbitmq_tls | bool %}
 ssl = true
 ssl_ca_file = {{ om_rabbitmq_cacert }}
 {% endif %}
-{% if om_enable_rabbitmq_high_availability | bool %}
-amqp_durable_queues = true
-{% endif %}
-{% if om_enable_rabbitmq_quorum_queues | bool %}
 rabbit_quorum_queue = true
 {% if om_enable_rabbitmq_stream_fanout | bool %}
 rabbit_stream_fanout = true
 rabbit_qos_prefetch_count = {{ om_rabbitmq_qos_prefetch_count }}
 {% endif %}
-{% if om_enable_rabbitmq_transient_quorum_queue | bool %}
 rabbit_transient_quorum_queue = true
-{% endif %}
-{% endif %}
 
 [oslo_middleware]
-enable_proxy_headers_parsing = True
+enable_proxy_headers_parsing = true
 
 {% if masakari_policy_file is defined %}
 [oslo_policy]
@@ -89,7 +80,9 @@ connection = mysql+pymysql://{{ masakari_database_user }}:{{ masakari_database_p
 
 {% if service_name == 'masakari-api' %}
 [coordination]
-{% if masakari_coordination_backend == 'redis' %}
+{% if masakari_coordination_backend == 'valkey' %}
+backend_url = {{ valkey_connection_string }}
+{% elif masakari_coordination_backend == 'redis' %}
 backend_url = {{ redis_connection_string }}
 {% elif masakari_coordination_backend == 'etcd' %}
 # NOTE(jan.gutter): etcd v3.4 removed the default `v3alpha` api_version. Until
@@ -98,7 +91,5 @@ backend_url = etcd3+{{ internal_protocol }}://{{ kolla_internal_fqdn }}:{{ etcd_
 {% endif %}
 {% endif %}
 
-{% if om_enable_queue_manager | bool %}
 [oslo_concurrency]
 lock_path = /var/lib/masakari/tmp
-{% endif %}

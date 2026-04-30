@@ -170,9 +170,6 @@ control
 [horizon:children]
 control
 
-[swift:children]
-control
-
 [barbican:children]
 control
 
@@ -243,6 +240,9 @@ loadbalancer
 [skyline:children]
 control
 
+[valkey:children]
+control
+
 # Additional control implemented here. These groups allow you to control which
 # services run on which hosts at a per-service level.
 #
@@ -279,6 +279,9 @@ glance
 nova
 
 [nova-conductor:children]
+nova
+
+[nova-metadata:children]
 nova
 
 [nova-super-conductor:children]
@@ -373,19 +376,6 @@ network
 
 [manila-data:children]
 manila
-
-# Swift
-[swift-proxy-server:children]
-swift
-
-[swift-account-server:children]
-storage
-
-[swift-container-server:children]
-storage
-
-[swift-object-server:children]
-storage
 
 # Barbican
 [barbican-api:children]
@@ -594,12 +584,6 @@ storage
 [prometheus-mysqld-exporter:children]
 mariadb
 
-# TODO(dougszu): Remove in D cycle
-{% if is_upgrade %}
-[prometheus-haproxy-exporter:children]
-loadbalancer
-{% endif %}
-
 [prometheus-memcached-exporter:children]
 memcached
 
@@ -624,12 +608,6 @@ monitoring
 
 [prometheus-libvirt-exporter:children]
 compute
-
-{% if is_upgrade | bool %}
-{# TODO: Remove me in 2025.2 #}
-[prometheus-msteams:children]
-prometheus-alertmanager
-{% endif %}
 
 # NOTE(yoctozepto): In CI we want to test Masakari HA but not of other services,
 # to conserve the resources. Hence, we set Masakari groups to use both
@@ -667,6 +645,9 @@ ovn-database
 ovn-database
 
 [ovn-sb-db:children]
+ovn-database
+
+[ovn-sb-db-relay:children]
 ovn-database
 
 [venus-api:children]

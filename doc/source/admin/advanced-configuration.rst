@@ -253,7 +253,7 @@ it's advised to make above change before deploying.
 Use an external Syslog server
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-By default, Fluentd is used as a syslog server to collect Swift and HAProxy
+By default, Fluentd is used as a syslog server to collect HAProxy
 logs. When Fluentd is disabled or you want to use an external syslog server,
 You can set syslog parameters in ``globals.yml`` file. For example:
 
@@ -262,12 +262,11 @@ You can set syslog parameters in ``globals.yml`` file. For example:
    syslog_server: "172.29.9.145"
    syslog_udp_port: "514"
 
-You can also set syslog facility names for Swift and HAProxy logs.
-By default, Swift and HAProxy use ``local0`` and ``local1``, respectively.
+You can also set syslog facility names for HAProxy logs.
+By default, HAProxy uses ``local1``.
 
 .. code-block:: yaml
 
-   syslog_swift_facility: "local0"
    syslog_haproxy_facility: "local1"
 
 If Glance TLS backend is enabled (``glance_enable_tls_backend``), the syslog
@@ -315,3 +314,98 @@ To specify additional volumes for a single container, set
 
   nova_libvirt_extra_volumes:
     - "/etc/foo:/etc/foo"
+
+Migrate container engine
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Kolla-Ansible supports two container engines - Docker and Podman.
+It is possible to migrate deployed OpenStack between these two engines.
+Migration is supported in both directions, meaning it is possible to
+migrate from Docker to Podman as well as from Podman to Docker.
+
+Before starting the migration, you have to change the value of
+``kolla_container_engine`` in your ``/etc/kolla/globals.yml`` file to the new
+container engine:
+
+.. code-block:: yaml
+
+   # previous value was docker
+   kolla_container_engine: podman
+
+Apart from this change, ``globals.yml`` should stay unchanged.
+The same goes for any other config file, such as the inventory file.
+
+.. warning::
+
+   Currently, rolling migration is not supported. You have to stop
+   all virtual machines running in your OpenStack. Otherwise,
+   migration will become unstable and can fail.
+
+After editing ``globals.yml`` and stopping virtual machines
+migration can be started with the following command:
+
+.. code-block:: console
+
+   kolla-ansible migrate-container-engine
+
+.. warning::
+   During the migration, all the container volumes will be migrated
+   under the new container engine. Old container engine system packages will be
+   removed from the system and all their resources and data will be deleted.
+
+.. _migrate-redis-to-valkey:
+
+Migrate Redis to Valkey
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Kolla-Ansible provides a manual migration path from Redis to Valkey.
+
+This is intended for existing deployments that already use Redis.
+For new deployments, enable Valkey from the start and run a normal deploy.
+One use case is migrating a Rocky Linux 9 based 2025.1 (Epoxy) deployment to
+Rocky Linux 10 before upgrading to 2025.2 (Flamingo) or 2026.1 (Gazpacho).
+
+Before starting the migration:
+
+#. Update ``/etc/kolla/globals.yml``:
+
+   .. code-block:: yaml
+
+      enable_redis: "no"
+      enable_valkey: "yes"
+
+#. If you use a custom inventory, make sure hosts are assigned to the
+   ``valkey`` group. For example:
+
+   .. code-block:: ini
+
+      [valkey:children]
+      control
+
+#. Make sure ``/etc/kolla/passwords.yml`` contains
+   ``valkey_master_password``. For the initial Redis to Valkey migration,
+   ``valkey_master_password`` must match ``redis_master_password``. If your
+   ``passwords.yml`` predates Valkey, update it using ``kolla-genpwd`` and
+   ``kolla-mergepwd`` as described in :ref:`Operating Kolla <operating-kolla>`.
+
+After updating the configuration, pull the Valkey images:
+
+.. code-block:: console
+
+   kolla-ansible pull --tags valkey
+
+Do not run ``kolla-ansible deploy`` or ``kolla-ansible reconfigure`` for this
+change. Start the migration with:
+
+.. code-block:: console
+
+   kolla-ansible migrate-valkey
+
+This command starts Valkey on temporary ports, migrates data from Redis,
+removes Redis, and then reconfigures Valkey on the default ports.
+
+Optionally, after the migration completes, verify the deployment:
+
+.. code-block:: console
+
+   kolla-ansible check

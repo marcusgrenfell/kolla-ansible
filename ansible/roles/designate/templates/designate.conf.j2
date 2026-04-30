@@ -14,13 +14,13 @@ workers = {{ designate_central_workers }}
 listen = {{ api_interface_address | put_address_in_context('url') }}:{{ designate_api_listen_port }}
 api_base_uri = {{ designate_internal_endpoint }}
 workers = {{ designate_api_workers }}
-enable_api_admin = True
-enable_host_header = True
+enable_api_admin = true
+enable_host_header = true
 enabled_extensions_admin = quotas, reports
 
 [keystone_authtoken]
 service_type = dns
-www_authenticate_uri = {{ keystone_internal_url }}
+www_authenticate_uri = {{ keystone_public_url }}
 auth_url = {{ keystone_internal_url }}
 auth_type = password
 project_domain_id = {{ default_project_domain_id }}
@@ -29,7 +29,7 @@ project_name = service
 username = {{ designate_keystone_user }}
 password = {{ designate_keystone_password }}
 http_connect_timeout = 60
-service_token_roles_required = True
+service_token_roles_required = true
 cafile = {{ openstack_cacert }}
 region_name = {{ openstack_region_name }}
 
@@ -93,33 +93,24 @@ driver = noop
 {% endif %}
 
 [oslo_messaging_rabbit]
-{% if om_enable_queue_manager | bool %}
 use_queue_manager = true
-{% endif %}
 heartbeat_in_pthread = false
 {% if om_enable_rabbitmq_tls | bool %}
 ssl = true
 ssl_ca_file = {{ om_rabbitmq_cacert }}
 {% endif %}
-{% if om_enable_rabbitmq_high_availability | bool %}
-amqp_durable_queues = true
-{% endif %}
-{% if om_enable_rabbitmq_quorum_queues | bool %}
 rabbit_quorum_queue = true
 {% if om_enable_rabbitmq_stream_fanout | bool %}
 rabbit_stream_fanout = true
 rabbit_qos_prefetch_count = {{ om_rabbitmq_qos_prefetch_count }}
 {% endif %}
-{% if om_enable_rabbitmq_transient_quorum_queue | bool %}
 rabbit_transient_quorum_queue = true
-{% endif %}
-{% endif %}
 
 [oslo_concurrency]
 lock_path = /var/lib/designate/tmp
 
 [oslo_middleware]
-enable_proxy_headers_parsing = True
+enable_proxy_headers_parsing = true
 
 {% if designate_policy_file is defined %}
 [oslo_policy]
@@ -127,7 +118,9 @@ policy_file = {{ designate_policy_file }}
 {% endif %}
 
 [coordination]
-{% if designate_coordination_backend == 'redis' %}
+{% if designate_coordination_backend == 'valkey' %}
+backend_url = {{ valkey_connection_string }}
+{% elif designate_coordination_backend == 'redis' %}
 backend_url = {{ redis_connection_string }}
 {% endif %}
 {#

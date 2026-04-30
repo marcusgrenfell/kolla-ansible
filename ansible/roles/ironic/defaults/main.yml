@@ -16,6 +16,8 @@ ironic_services:
         port: "{{ ironic_api_port }}"
         listen_port: "{{ ironic_api_listen_port }}"
         tls_backend: "{{ ironic_enable_tls_backend }}"
+        backend_http_extra:
+          - "option httpchk"
       ironic_api_external:
         enabled: "{{ enable_ironic }}"
         mode: "http"
@@ -24,6 +26,8 @@ ironic_services:
         port: "{{ ironic_api_public_port }}"
         listen_port: "{{ ironic_api_listen_port }}"
         tls_backend: "{{ ironic_enable_tls_backend }}"
+        backend_http_extra:
+          - "option httpchk"
   ironic-conductor:
     container_name: ironic_conductor
     group: ironic-conductor
@@ -36,7 +40,7 @@ ironic_services:
   ironic-inspector:
     container_name: ironic_inspector
     group: ironic-inspector
-    enabled: true
+    enabled: "{{ enable_ironic_inspector }}"
     image: "{{ ironic_inspector_image_full }}"
     privileged: True
     volumes: "{{ ironic_inspector_default_volumes + ironic_inspector_extra_volumes }}"
@@ -49,6 +53,8 @@ ironic_services:
         external: false
         port: "{{ ironic_inspector_port }}"
         listen_port: "{{ ironic_inspector_listen_port }}"
+        backend_http_extra:
+          - "option httpchk"
       ironic_inspector_external:
         enabled: "{{ enable_ironic }}"
         mode: "http"
@@ -56,6 +62,8 @@ ironic_services:
         external_fqdn: "{{ ironic_inspector_external_fqdn }}"
         port: "{{ ironic_inspector_public_port }}"
         listen_port: "{{ ironic_inspector_listen_port }}"
+        backend_http_extra:
+          - "option httpchk"
   ironic-tftp:
     container_name: ironic_tftp
     group: ironic-tftp
@@ -79,7 +87,7 @@ ironic_services:
   ironic-dnsmasq:
     container_name: ironic_dnsmasq
     group: ironic-inspector
-    enabled: true
+    enabled: "{{ enable_ironic_dnsmasq }}"
     cap_add:
       - NET_ADMIN
       - NET_RAW
@@ -224,7 +232,7 @@ ironic_api_default_volumes:
   - "/etc/localtime:/etc/localtime:ro"
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "kolla_logs:/var/log/kolla"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
   - "{{ kolla_dev_repos_directory ~ '/ironic:/dev-mode/ironic' if ironic_dev_mode | bool else '' }}"
 ironic_conductor_default_volumes:
   - "{{ node_config_directory }}/ironic-conductor/:{{ container_config_directory }}/:ro"
@@ -371,6 +379,7 @@ ironic_ks_user_roles:
   - project: "service"
     user: "{{ ironic_inspector_keystone_user }}"
     role: "service"
+    state: "absent"
   - system: "all"
     user: "{{ ironic_inspector_keystone_user }}"
     role: "service"
@@ -379,3 +388,13 @@ ironic_ks_user_roles:
 # TLS
 ####################
 ironic_enable_tls_backend: "{{ kolla_enable_tls_backend }}"
+
+ironic_copy_certs: "{{ kolla_copy_ca_into_containers | bool or ironic_enable_tls_backend | bool }}"
+
+# Configuration for Ironic rolling upgrades
+# This variable controls the pin_release_version setting in Ironic
+# It should only be set when performing a slow rolling upgrade process
+# where you need to maintain compatibility between different versions
+# during the upgrade. For direct version jumps, this should be unset.
+# See: https://docs.openstack.org/ironic/latest/configuration/config.html#DEFAULT.pin_release_version
+ironic_pin_release_version: ""

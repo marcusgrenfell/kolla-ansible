@@ -75,7 +75,7 @@ provisioning, controllers might have access to two physical networks:
 
    neutron_external_interface: "eth1,eth2"
    neutron_bridge_name: "br-ex1,br-ex2"
-   neutron_physical_network: "physnet1,physnet2"
+   neutron_physical_networks: "physnet1,physnet2"
 
 While compute nodes have access only to ``physnet2``.
 
@@ -83,7 +83,7 @@ While compute nodes have access only to ``physnet2``.
 
    neutron_external_interface: "eth1"
    neutron_bridge_name: "br-ex1"
-   neutron_physical_network: "physnet2"
+   neutron_physical_networks: "physnet2"
 
 Example: shared interface
 -------------------------
@@ -231,6 +231,33 @@ To change this behaviour you need to set the following:
 
    neutron_ovn_distributed_fip: "yes"
 
+By default, the number of relay groups (``ovn_sb_db_relay_count``) is computed
+by dividing the total number of ``ovn-controller`` hosts by the value in
+``ovn_sb_db_relay_compute_per_relay`` (which defaults to 50), and rounding up.
+For instance, if you have 120 hosts in the ``ovn-controller`` group, you would
+get ``ceil(120 / 50) = 3`` relay groups.
+You can override ``ovn_sb_db_relay_compute_per_relay`` to scale how many hosts
+each relay group handles, for example:
+
+.. code-block:: yaml
+
+   ovn_sb_db_relay_compute_per_relay: 25
+
+You can also bypass the automatic calculation and manually set a fixed number
+of relay groups with ``ovn_sb_db_relay_count``:
+
+.. code-block:: yaml
+
+   ovn_sb_db_relay_count: 10
+
+.. note::
+   If you set ``ovn_sb_db_relay_count`` explicitly, it effectively overrides
+   the calculated count based on ``ovn_sb_db_relay_compute_per_relay``.
+
+It is also possible to set a static mapping between a ``ovn-controller`` host
+(network node or hypervisor) and particular OVN relay using an Ansible host_var
+``ovn_sb_db_relay_client_group_id``.
+
 Similarly - in order to have Neutron DHCP agents deployed in OVN networking
 scenario, use:
 
@@ -251,6 +278,13 @@ In order to deploy Neutron OVN Agent you need to set the following:
    neutron_enable_ovn_agent: "yes"
 
 Currently the agent is only needed for QoS for hardware offloaded ports.
+
+When in need of running `ovn-nbctl` or `ovn-sbctl` commands it's most
+convenient to run them from ``ovn_northd`` container:
+
+.. code-block:: console
+
+   docker exec ovn_northd ovn-nbctl show
 
 Mellanox Infiniband (ml2/mlnx)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -308,3 +342,18 @@ In this example:
 - `neutron_modules_extra`: Allows users to specify additional modules and
   their associated parameters. The given configuration adjusts the
   `hashsize` parameter for the `nf_conntrack_tftp` module.
+
+Running Neutron agents subprocesses in separate containers
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+There is an experimental feature in Kolla-Ansible that allows to overcome
+the issue of breaking data plane connectivity and dhcp services when
+restarting neutron-l3-agent and neutron-dhcp-agent.
+
+To enable it, modify the configuration in ``/etc/kolla/globals.yml``:
+
+.. code-block:: yaml
+
+   neutron_agents_wrappers: "yes"
+
+For additional details see `bug 1891469 <https://launchpad.net/bugs/1891469>`_
