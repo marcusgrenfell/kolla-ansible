@@ -16,6 +16,8 @@ skyline_services:
         port: "{{ skyline_apiserver_port }}"
         listen_port: "{{ skyline_apiserver_listen_port }}"
         tls_backend: "{{ skyline_enable_tls_backend }}"
+        backend_http_extra:
+          - "option httpchk GET /docs"
       skyline_apiserver_external:
         enabled: "{{ enable_skyline }}"
         mode: "http"
@@ -24,6 +26,8 @@ skyline_services:
         port: "{{ skyline_apiserver_port }}"
         listen_port: "{{ skyline_apiserver_listen_port }}"
         tls_backend: "{{ skyline_enable_tls_backend }}"
+        backend_http_extra:
+          - "option httpchk GET /docs"
   skyline-console:
     container_name: skyline_console
     group: skyline-console
@@ -40,6 +44,8 @@ skyline_services:
         port: "{{ skyline_console_port }}"
         listen_port: "{{ skyline_console_listen_port }}"
         tls_backend: "{{ skyline_enable_tls_backend }}"
+        backend_http_extra:
+          - "option httpchk GET /"
       skyline_console_external:
         enabled: "{{ enable_skyline }}"
         mode: "http"
@@ -48,6 +54,8 @@ skyline_services:
         port: "{{ skyline_console_port }}"
         listen_port: "{{ skyline_console_listen_port }}"
         tls_backend: "{{ skyline_enable_tls_backend }}"
+        backend_http_extra:
+          - "option httpchk GET /"
 
 ####################
 # Database
@@ -65,8 +73,11 @@ skyline_database_shard:
   users:
     - user: "{{ skyline_database_user }}"
       password: "{{ skyline_database_password }}"
+      shard_id: "{{ skyline_database_shard_id }}"
   rules:
     - schema: "{{ skyline_database_name }}"
+      shard_id: "{{ skyline_database_shard_id }}"
+    - user: "{{ skyline_database_user }}"
       shard_id: "{{ skyline_database_shard_id }}"
 
 ####################
@@ -74,11 +85,11 @@ skyline_database_shard:
 ####################
 skyline_tag: "{{ openstack_tag }}"
 
-skyline_apiserver_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}skyline-apiserver"
+skyline_apiserver_image: "{{ docker_image_url }}skyline-apiserver"
 skyline_apiserver_tag: "{{ skyline_tag }}"
 skyline_apiserver_image_full: "{{ skyline_apiserver_image }}:{{ skyline_apiserver_tag }}"
 
-skyline_console_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}skyline-console"
+skyline_console_image: "{{ docker_image_url }}skyline-console"
 skyline_console_tag: "{{ skyline_tag }}"
 skyline_console_image_full: "{{ skyline_console_image }}:{{ skyline_console_tag }}"
 
@@ -196,3 +207,17 @@ skyline_enable_tls_backend: "{{ kolla_enable_tls_backend }}"
 # Custom logos: files and folders will be copied to static folder
 ####################
 skyline_custom_logos: []
+
+####################
+# External Swift: url of external Swift service, e.g. when running standalone Ceph
+####################
+skyline_external_swift: "no"
+skyline_external_swift_url: ""
+
+# Database
+skyline_database_enable_tls_internal: "{{ database_enable_tls_internal | bool }}"
+
+###################
+# Copy certificates
+###################
+skyline_copy_certs: "{{ kolla_copy_ca_into_containers | bool or skyline_enable_tls_backend | bool or skyline_database_enable_tls_internal | bool }}"

@@ -8,6 +8,7 @@ aodh_services:
     volumes: "{{ aodh_api_default_volumes + aodh_api_extra_volumes }}"
     dimensions: "{{ aodh_api_dimensions }}"
     healthcheck: "{{ aodh_api_healthcheck }}"
+    wsgi: "aodh.wsgi.api:application"
     haproxy:
       aodh_api:
         enabled: "{{ enable_aodh }}"
@@ -15,6 +16,8 @@ aodh_services:
         external: false
         port: "{{ aodh_api_port }}"
         listen_port: "{{ aodh_api_listen_port }}"
+        backend_http_extra:
+          - "option httpchk"
       aodh_api_external:
         enabled: "{{ enable_aodh }}"
         mode: "http"
@@ -22,6 +25,8 @@ aodh_services:
         external_fqdn: "{{ aodh_external_fqdn }}"
         port: "{{ aodh_api_public_port }}"
         listen_port: "{{ aodh_api_listen_port }}"
+        backend_http_extra:
+          - "option httpchk"
   aodh-evaluator:
     container_name: aodh_evaluator
     group: aodh-evaluator
@@ -79,8 +84,11 @@ aodh_database_shard:
   users:
     - user: "{{ aodh_database_user }}"
       password: "{{ aodh_database_password }}"
+      shard_id: "{{ aodh_database_shard_id }}"
   rules:
     - schema: "{{ aodh_database_name }}"
+      shard_id: "{{ aodh_database_shard_id }}"
+    - user: "{{ aodh_database_user }}"
       shard_id: "{{ aodh_database_shard_id }}"
 
 
@@ -98,19 +106,19 @@ aodh_enabled_notification_topics: "{{ aodh_notification_topics | selectattr('ena
 ####################
 aodh_tag: "{{ openstack_tag }}"
 
-aodh_api_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}aodh-api"
+aodh_api_image: "{{ docker_image_url }}aodh-api"
 aodh_api_tag: "{{ aodh_tag }}"
 aodh_api_image_full: "{{ aodh_api_image }}:{{ aodh_api_tag }}"
 
-aodh_evaluator_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}aodh-evaluator"
+aodh_evaluator_image: "{{ docker_image_url }}aodh-evaluator"
 aodh_evaluator_tag: "{{ aodh_tag }}"
 aodh_evaluator_image_full: "{{ aodh_evaluator_image }}:{{ aodh_evaluator_tag }}"
 
-aodh_listener_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}aodh-listener"
+aodh_listener_image: "{{ docker_image_url }}aodh-listener"
 aodh_listener_tag: "{{ aodh_tag }}"
 aodh_listener_image_full: "{{ aodh_listener_image }}:{{ aodh_listener_tag }}"
 
-aodh_notifier_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}aodh-notifier"
+aodh_notifier_image: "{{ docker_image_url }}aodh-notifier"
 aodh_notifier_tag: "{{ aodh_tag }}"
 aodh_notifier_image_full: "{{ aodh_notifier_image }}:{{ aodh_notifier_tag }}"
 
@@ -177,28 +185,28 @@ aodh_api_default_volumes:
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "aodh:/var/lib/aodh/"
   - "kolla_logs:/var/log/kolla/"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
   - "{{ kolla_dev_repos_directory ~ '/aodh/:/dev-mode/aodh' if aodh_dev_mode | bool else '' }}"
 aodh_evaluator_default_volumes:
   - "{{ node_config_directory }}/aodh-evaluator/:{{ container_config_directory }}/:ro"
   - "/etc/localtime:/etc/localtime:ro"
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "kolla_logs:/var/log/kolla/"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
   - "{{ kolla_dev_repos_directory ~ '/aodh/:/dev-mode/aodh' if aodh_dev_mode | bool else '' }}"
 aodh_listener_default_volumes:
   - "{{ node_config_directory }}/aodh-listener/:{{ container_config_directory }}/:ro"
   - "/etc/localtime:/etc/localtime:ro"
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "kolla_logs:/var/log/kolla/"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
   - "{{ kolla_dev_repos_directory ~ '/aodh/:/dev-mode/aodh' if aodh_dev_mode | bool else '' }}"
 aodh_notifier_default_volumes:
   - "{{ node_config_directory }}/aodh-notifier/:{{ container_config_directory }}/:ro"
   - "/etc/localtime:/etc/localtime:ro"
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "kolla_logs:/var/log/kolla/"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
   - "{{ kolla_dev_repos_directory ~ '/aodh/:/dev-mode/aodh' if aodh_dev_mode | bool else '' }}"
 
 aodh_extra_volumes: "{{ default_extra_volumes }}"
@@ -242,3 +250,16 @@ aodh_ks_users:
     user: "{{ aodh_keystone_user }}"
     password: "{{ aodh_keystone_password }}"
     role: "admin"
+
+# Database
+aodh_database_enable_tls_internal: "{{ database_enable_tls_internal | bool }}"
+
+###################
+# Copy certificates
+###################
+aodh_copy_certs: "{{ kolla_copy_ca_into_containers | bool or aodh_database_enable_tls_internal | bool }}"
+
+####################
+# WSGI
+####################
+aodh_wsgi_provider: "uwsgi"

@@ -33,6 +33,7 @@
             restart_policy: oneshot
             volumes: "{{ rabbitmq_default_volumes + rabbitmq_extra_volumes }}"
           register: rabbitmq_version_new
+          changed_when: false
           failed_when: false
           check_mode: false
 
@@ -73,7 +74,7 @@
               Otherwise, see these docs for how to pin the version of RabbitMQ:
               https://docs.openstack.org/kolla-ansible/latest/reference/message-queues/rabbitmq.html#rabbitmq-versions
 
-      when: container_facts[service.container_name] is defined
+      when: container_facts.containers[service.container_name] is defined
 
   delegate_to: "{{ groups[role_rabbitmq_groups] | first }}"
   run_once: true

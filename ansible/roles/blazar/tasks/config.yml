@@ -26,11 +26,11 @@
     blazar_policy_file: "{{ blazar_policy.results.0.stat.path | basename }}"
     blazar_policy_file_path: "{{ blazar_policy.results.0.stat.path }}"
   when:
-    - blazar_policy.results
+    - blazar_policy.results | length > 0
 
 - include_tasks: copy-certs.yml
   when:
-    - kolla_copy_ca_into_containers | bool
+    - blazar_copy_certs | bool
 
 - name: Copying over config.json files for services
   template:
@@ -39,8 +39,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ blazar_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container
 
 - name: Copying over blazar.conf
   vars:
@@ -56,8 +54,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ blazar_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container
 
 - name: Copying over existing policy file
   template:
@@ -68,5 +64,3 @@
   when:
     - blazar_policy_file is defined
   with_dict: "{{ blazar_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container

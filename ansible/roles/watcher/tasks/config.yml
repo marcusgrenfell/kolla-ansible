@@ -26,11 +26,11 @@
     watcher_policy_file: "{{ watcher_policy.results.0.stat.path | basename }}"
     watcher_policy_file_path: "{{ watcher_policy.results.0.stat.path }}"
   when:
-    - watcher_policy.results
+    - watcher_policy.results | length > 0
 
 - include_tasks: copy-certs.yml
   when:
-    - kolla_copy_ca_into_containers | bool
+    - watcher_copy_certs | bool
 
 - name: Copying over config.json files for services
   template:
@@ -39,8 +39,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ watcher_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container
 
 - name: Copying over watcher.conf
   vars:
@@ -56,8 +54,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ watcher_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container
 
 - name: Copying over existing policy file
   template:
@@ -68,5 +64,3 @@
   when:
     - watcher_policy_file is defined
   with_dict: "{{ watcher_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container

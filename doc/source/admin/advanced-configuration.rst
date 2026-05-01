@@ -8,19 +8,21 @@ Endpoint Network Configuration
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 When an OpenStack cloud is deployed, the REST API of each service is presented
-as a series of endpoints. These endpoints are the admin URL, the internal
-URL, and the external URL.
+as a series of endpoints. These endpoints are the internal URL, and the
+external URL.
 
 Kolla offers two options for assigning these endpoints to network addresses:
-- Combined - Where all three endpoints share the same IP address
-- Separate - Where the external URL is assigned to an IP address that is
-different than the IP address shared by the internal and admin URLs
+
+* Combined - Where both endpoints share the same IP address
+* Separate - Where the external URL is assigned to an IP address that is
+  different than the IP address used by the internal URL
 
 The configuration parameters related to these options are:
-- kolla_internal_vip_address
-- network_interface
-- kolla_external_vip_address
-- kolla_external_vip_interface
+
+* kolla_internal_vip_address
+* network_interface
+* kolla_external_vip_address
+* kolla_external_vip_interface
 
 For the combined option, set the two variables below, while allowing the
 other two to accept their default values. In this configuration all REST
@@ -50,8 +52,8 @@ a name, like ``www.example.net``, instead of an address like
 ``10.10.10.254``. If you prefer to use names to address the endpoints
 in your kolla deployment use the variables:
 
-- kolla_internal_fqdn
-- kolla_external_fqdn
+* kolla_internal_fqdn
+* kolla_external_fqdn
 
 .. code-block:: yaml
 
@@ -253,7 +255,7 @@ it's advised to make above change before deploying.
 Use an external Syslog server
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-By default, Fluentd is used as a syslog server to collect Swift and HAProxy
+By default, Fluentd is used as a syslog server to collect HAProxy
 logs. When Fluentd is disabled or you want to use an external syslog server,
 You can set syslog parameters in ``globals.yml`` file. For example:
 
@@ -262,21 +264,16 @@ You can set syslog parameters in ``globals.yml`` file. For example:
    syslog_server: "172.29.9.145"
    syslog_udp_port: "514"
 
-You can also set syslog facility names for Swift and HAProxy logs.
-By default, Swift and HAProxy use ``local0`` and ``local1``, respectively.
+You can also set syslog facility names for HAProxy logs.
+By default, HAProxy uses ``local1``.
 
 .. code-block:: yaml
 
-   syslog_swift_facility: "local0"
    syslog_haproxy_facility: "local1"
 
 If Glance TLS backend is enabled (``glance_enable_tls_backend``), the syslog
 facility for the ``glance_tls_proxy`` service uses ``local2`` by default. This
 can be set via ``syslog_glance_tls_proxy_facility``.
-
-If Neutron TLS backend is enabled (``neutron_enable_tls_backend``), the syslog
-facility for the ``neutron_tls_proxy`` service uses ``local4`` by default.
-This can be set via ``syslog_neutron_tls_proxy_facility``.
 
 Mount additional Docker volumes in containers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -315,3 +312,41 @@ To specify additional volumes for a single container, set
 
   nova_libvirt_extra_volumes:
     - "/etc/foo:/etc/foo"
+
+Migrate container engine
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Kolla-Ansible supports two container engines - Docker and Podman.
+It is possible to migrate deployed OpenStack between these two engines.
+Migration is supported in both directions, meaning it is possible to
+migrate from Docker to Podman as well as from Podman to Docker.
+
+Before starting the migration, you have to change the value of
+``kolla_container_engine`` in your ``/etc/kolla/globals.yml`` file to the new
+container engine:
+
+.. code-block:: yaml
+
+   # previous value was docker
+   kolla_container_engine: podman
+
+Apart from this change, ``globals.yml`` should stay unchanged.
+The same goes for any other config file, such as the inventory file.
+
+.. warning::
+
+   Currently, rolling migration is not supported. You have to stop
+   all virtual machines running in your OpenStack. Otherwise,
+   migration will become unstable and can fail.
+
+After editing ``globals.yml`` and stopping virtual machines
+migration can be started with the following command:
+
+.. code-block:: console
+
+   kolla-ansible migrate-container-engine
+
+.. warning::
+   During the migration, all the container volumes will be migrated
+   under the new container engine. Old container engine system packages will be
+   removed from the system and all their resources and data will be deleted.

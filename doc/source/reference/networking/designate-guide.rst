@@ -9,12 +9,12 @@ Overview
 
 Designate provides DNSaaS services for OpenStack:
 
--  REST API for domain/record management
--  Multi-tenant
--  Integrated with Keystone for authentication
--  Framework in place to integrate with Nova and Neutron
+*  REST API for domain/record management
+*  Multi-tenant
+*  Integrated with Keystone for authentication
+*  Framework in place to integrate with Nova and Neutron
    notifications (for auto-generated records)
--  Support for Bind9 and Infoblox out of the box
+*  Support for Bind9 and Infoblox out of the box
 
 Configuration on Kolla deployment
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -51,10 +51,10 @@ Configure Designate options in ``/etc/kolla/globals.yml``
 .. important::
 
    If multiple nodes are assigned to be Designate workers, then you must
-   enable a supported coordination backend, currently only ``redis``
+   enable a supported coordination backend, currently only ``valkey``
    is supported. The backend choice can be overridden via the
-   ``designate_coordination_backend`` variable. It defaults to ``redis``
-   when ``redis`` is enabled (``enable_redis`` is set to ``yes``).
+   ``designate_coordination_backend`` variable. It defaults to ``valkey``
+   when ``valkey`` is enabled (``enable_valkey`` is set to ``yes``).
 
 The following additional variables are required depending on which backend you
 intend to use:

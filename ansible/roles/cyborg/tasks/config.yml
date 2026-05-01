@@ -26,7 +26,7 @@
     cyborg_policy_file: "{{ cyborg_policy.results.0.stat.path | basename }}"
     cyborg_policy_file_path: "{{ cyborg_policy.results.0.stat.path }}"
   when:
-    - cyborg_policy.results
+    - cyborg_policy.results | length > 0
 
 - name: Copying over existing policy file
   template:
@@ -37,12 +37,10 @@
   when:
     - cyborg_policy_file is defined
   with_dict: "{{ cyborg_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container
 
 - include_tasks: copy-certs.yml
   when:
-    - kolla_copy_ca_into_containers | bool
+    - cyborg_copy_certs | bool
 
 - name: Copying over config.json files for services
   template:
@@ -51,8 +49,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ cyborg_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container
 
 - name: Copying over cyborg.conf
   vars:
@@ -68,8 +64,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ cyborg_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container
 
 - name: Copying over cyborg-api-paste.ini
   vars:
@@ -82,5 +76,3 @@
     mode: "0660"
   become: true
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - Restart cyborg-api container

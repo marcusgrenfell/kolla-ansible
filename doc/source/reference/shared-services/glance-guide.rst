@@ -15,8 +15,6 @@ backends:
 
 * file
 * ceph
-* vmware
-* swift
 
 File backend
 ~~~~~~~~~~~~
@@ -50,19 +48,6 @@ To enable the ceph backend manually:
 
    glance_backend_ceph: "yes"
 
-VMware backend
-~~~~~~~~~~~~~~
-
-To make use of VMware datastores as a glance backend,
-enable `glance_backend_vmware` and refer to :doc:`../compute/vmware-guide` for
-further VMware configuration.
-
-To enable the vmware backend manually:
-
-.. code-block:: yaml
-
-   glance_backend_vmware: "yes"
-
 Glance with S3 Backend
 ~~~~~~~~~~~~~~~~~~~~~~
 
@@ -90,20 +75,6 @@ use the following variables:
    * ``s3_secret_key``
 
    All Glance S3 configurations use these options as default values.
-
-Swift backend
-~~~~~~~~~~~~~
-
-To store glance images in a swift cluster, the ``swift`` backend should
-be enabled.  Refer to :doc:`../storage/swift-guide` on how to configure
-swift in kolla.
-If ceph is enabled, will have higher precedence over swift as glance backend.
-
-To enable the swift backend manually:
-
-.. code-block:: yaml
-
-   glance_backend_swift: "yes"
 
 Upgrading glance
 ----------------

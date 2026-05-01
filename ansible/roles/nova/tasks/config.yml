@@ -26,7 +26,7 @@
     nova_policy_file: "{{ nova_policy.results.0.stat.path | basename }}"
     nova_policy_file_path: "{{ nova_policy.results.0.stat.path }}"
   when:
-    - nova_policy.results
+    - nova_policy.results | length > 0
 
 - name: Check for vendordata file
   stat:
@@ -43,7 +43,7 @@
 
 - include_tasks: copy-certs.yml
   when:
-    - kolla_copy_ca_into_containers | bool or nova_enable_tls_backend | bool
+    - nova_copy_certs | bool
 
 - name: Copying over config.json files for services
   become: true
@@ -52,8 +52,6 @@
     dest: "{{ node_config_directory }}/{{ item.key }}/config.json"
     mode: "0660"
   with_dict: "{{ nova_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - name: Copying over nova.conf
   become: true
@@ -69,8 +67,6 @@
     dest: "{{ node_config_directory }}/{{ item.key }}/nova.conf"
     mode: "0660"
   with_dict: "{{ nova_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - name: Copying over existing policy file
   become: true
@@ -82,8 +78,6 @@
     - nova_policy_file is defined
     - item.key in nova_services_require_policy_json
   with_dict: "{{ nova_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - name: Copying over nova-api-wsgi.conf
   vars:
@@ -93,20 +87,55 @@
     dest: "{{ node_config_directory }}/nova-api/nova-api-wsgi.conf"
     mode: "0660"
   become: true
-  when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart nova-api container"
+  when:
+    - service | service_enabled_and_mapped_to_host
+    - nova_wsgi_provider == "apache"
 
-- name: Copying over vendordata file
+- name: Copying over nova-metadata-wsgi.conf
   vars:
-    service: "{{ nova_services['nova-api'] }}"
+    service: "{{ nova_services['nova-metadata'] }}"
+  template:
+    src: "nova-metadata-wsgi.conf.j2"
+    dest: "{{ node_config_directory }}/nova-metadata/nova-metadata-wsgi.conf"
+    mode: "0660"
+  become: true
+  when:
+    - service | service_enabled_and_mapped_to_host
+    - nova_wsgi_provider == "apache"
+
+- name: Copying over vendordata file for nova services
+  vars:
+    service: "{{ nova_services[item] }}"
   copy:
     src: "{{ vendordata_file_path }}"
-    dest: "{{ node_config_directory }}/nova-api/vendordata.json"
+    dest: "{{ node_config_directory }}/{{ item }}/vendordata.json"
     mode: "0660"
   become: True
   when:
     - vendordata_file_path is defined
     - service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart nova-api container"
+  loop:
+    - "nova-metadata"
+    - "nova-api"
+
+- name: "Configure uWSGI for Nova"
+  include_role:
+    name: service-uwsgi-config
+  vars:
+    project_services: "{{ nova_services }}"
+    service: "{{ nova_services[item.name] }}"
+    service_name: "{{ item.name }}"
+    service_uwsgi_config_http_port: "{{ item.port }}"
+    service_uwsgi_config_log_file_chmod: "644"
+    service_uwsgi_config_module: "{{ service.wsgi }}"
+    service_uwsgi_config_tls_backend: "{{ nova_enable_tls_backend | bool }}"
+    service_uwsgi_config_tls_cert: "/etc/nova/certs/nova-cert.pem"
+    service_uwsgi_config_tls_key: "/etc/nova/certs/nova-key.pem"
+    service_uwsgi_config_uid: "nova"
+    service_uwsgi_config_workers: "{{ item.workers }}"
+  when:
+    - service | service_enabled_and_mapped_to_host
+    - nova_wsgi_provider == "uwsgi"
+  loop:
+    - { name: "nova-api", port: "{{ nova_api_listen_port }}", workers: "{{ nova_api_workers }}" }
+    - { name: "nova-metadata", port: "{{ nova_metadata_listen_port }}", workers: "{{ nova_metadata_api_workers }}" }

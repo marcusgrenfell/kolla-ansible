@@ -1,29 +1,31 @@
 ---
 - import_tasks: config-host.yml
 
-# Pin release version
+# Pin release version for rolling upgrades
+# This is only needed when performing a slow rolling upgrade process
+# where you need to maintain compatibility between different versions
+# during the upgrade. For direct version jumps, this section can be skipped.
+- name: Pin release version for rolling upgrades
+  when: ironic_pin_release_version | length > 0
+  block:
+    - import_tasks: config.yml
+      vars:
+        pin_release_version: "{{ ironic_pin_release_version }}"
+
+    - import_tasks: check-containers.yml
+
+    - import_tasks: bootstrap_service.yml
+
+    # Restart ironic services with pinned release version
+    - name: Flush handlers
+      meta: flush_handlers
+
 - import_tasks: config.yml
-  vars:
-    pin_release_version: "{{ openstack_previous_release_name }}"
 
 - import_tasks: check-containers.yml
 
 - import_tasks: bootstrap_service.yml
 
-# TODO(donghm): Flush_handlers to restart ironic services
-# should be run in serial nodes to decrease downtime. Update when
-# the module ansible strategy for rolling upgrade is finished.
-
-# Restart ironic services with pinned release version
-- name: Flush handlers
-  meta: flush_handlers
-
-# Unpin version
-- import_tasks: config.yml
-
-- import_tasks: check-containers.yml
-
-# Restart ironic services with unpinned release version
 - name: Flush handlers
   meta: flush_handlers
 

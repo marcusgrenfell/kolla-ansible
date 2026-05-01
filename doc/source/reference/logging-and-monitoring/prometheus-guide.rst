@@ -132,7 +132,7 @@ configure `ipmi_exporter <https://github.com/soundcloud/ipmi_exporter>`_, using
 the default value for ``node_custom_config``, you could create the following
 files:
 
-- ``/etc/kolla/config/prometheus/prometheus.yml.d/ipmi-exporter.yml``:
+* ``/etc/kolla/config/prometheus/prometheus.yml.d/ipmi-exporter.yml``:
 
   .. code-block:: jinja
 
@@ -171,7 +171,7 @@ files:
   where ``ipmi_exporter_listen_address`` is a variable containing the IP address of
   the node where the exporter is running.
 
--  ``/etc/kolla/config/prometheus/extras/file_sd/ipmi-exporter-targets.yml``:
+*  ``/etc/kolla/config/prometheus/extras/file_sd/ipmi-exporter-targets.yml``:
 
    .. code-block:: yaml
 
@@ -243,3 +243,16 @@ For example:
       labels:
         instance: host1
 
+Target address
+~~~~~~~~~~~~~~
+
+By default, Prometheus server uses the IP of the API interface of scrape
+targets when collecting metrics. This may be overridden by setting
+``prometheus_target_address`` as a host variable. The value of this host
+variable must be a valid IPv4 or IPv6 address.
+
+Prometheus server is one of the few instances where we need to know IP
+addresses of all other hosts in the cloud. Being able to specify these via
+``prometheus_target_address`` allows us to operate when facts are not available
+for all hosts. This could be due to some hosts being unreachable or having
+previously failed.

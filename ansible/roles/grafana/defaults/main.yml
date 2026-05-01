@@ -14,6 +14,8 @@ grafana_services:
         external: false
         port: "{{ grafana_server_port }}"
         listen_port: "{{ grafana_server_listen_port }}"
+        backend_http_extra:
+          - "option httpchk"
       grafana_server_external:
         enabled: "{{ enable_grafana_external | bool }}"
         mode: "http"
@@ -21,6 +23,8 @@ grafana_services:
         external_fqdn: "{{ grafana_external_fqdn }}"
         port: "{{ grafana_server_public_port }}"
         listen_port: "{{ grafana_server_listen_port }}"
+        backend_http_extra:
+          - "option httpchk"
 
 ####################
 # Database
@@ -38,8 +42,11 @@ grafana_database_shard:
   users:
     - user: "{{ grafana_database_user }}"
       password: "{{ grafana_database_password }}"
+      shard_id: "{{ grafana_database_shard_id }}"
   rules:
     - schema: "{{ grafana_database_name }}"
+      shard_id: "{{ grafana_database_shard_id }}"
+    - user: "{{ grafana_database_user }}"
       shard_id: "{{ grafana_database_shard_id }}"
 
 
@@ -74,7 +81,7 @@ grafana_data_sources:
 ##########
 # Grafana
 ##########
-grafana_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}grafana"
+grafana_image: "{{ docker_image_url }}grafana"
 grafana_tag: "{{ openstack_tag }}"
 grafana_image_full: "{{ grafana_image }}:{{ grafana_tag }}"
 grafana_admin_username: "admin"
@@ -97,3 +104,8 @@ grafana_remove_old_volume: false
 # Prometheus
 ############
 grafana_prometheus_url: "{{ internal_protocol }}://{{ kolla_internal_fqdn | put_address_in_context('url') }}:{{ prometheus_port }}"
+
+###################
+# Copy certificates
+###################
+grafana_copy_certs: "{{ kolla_copy_ca_into_containers | bool }}"

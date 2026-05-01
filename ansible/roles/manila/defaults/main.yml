@@ -15,6 +15,8 @@ manila_services:
         external: false
         port: "{{ manila_api_port }}"
         listen_port: "{{ manila_api_listen_port }}"
+        backend_http_extra:
+          - "option httpchk"
       manila_api_external:
         enabled: "{{ enable_manila }}"
         mode: "http"
@@ -22,6 +24,8 @@ manila_services:
         external_fqdn: "{{ manila_external_fqdn }}"
         port: "{{ manila_api_public_port }}"
         listen_port: "{{ manila_api_listen_port }}"
+        backend_http_extra:
+          - "option httpchk"
   manila-scheduler:
     container_name: "manila_scheduler"
     group: "manila-scheduler"
@@ -72,8 +76,11 @@ manila_database_shard:
   users:
     - user: "{{ manila_database_user }}"
       password: "{{ manila_database_password }}"
+      shard_id: "{{ manila_database_shard_id }}"
   rules:
     - schema: "{{ manila_database_name }}"
+      shard_id: "{{ manila_database_shard_id }}"
+    - user: "{{ manila_database_user }}"
       shard_id: "{{ manila_database_shard_id }}"
 
 
@@ -82,19 +89,19 @@ manila_database_shard:
 #####################
 manila_tag: "{{ openstack_tag }}"
 
-manila_share_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}manila-share"
+manila_share_image: "{{ docker_image_url }}manila-share"
 manila_share_tag: "{{ manila_tag }}"
 manila_share_image_full: "{{ manila_share_image }}:{{ manila_share_tag }}"
 
-manila_scheduler_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}manila-scheduler"
+manila_scheduler_image: "{{ docker_image_url }}manila-scheduler"
 manila_scheduler_tag: "{{ manila_tag }}"
 manila_scheduler_image_full: "{{ manila_scheduler_image }}:{{ manila_scheduler_tag }}"
 
-manila_api_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}manila-api"
+manila_api_image: "{{ docker_image_url }}manila-api"
 manila_api_tag: "{{ manila_tag }}"
 manila_api_image_full: "{{ manila_api_image }}:{{ manila_api_tag }}"
 
-manila_data_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}manila-data"
+manila_data_image: "{{ docker_image_url }}manila-data"
 manila_data_tag: "{{ manila_tag }}"
 manila_data_image_full: "{{ manila_data_image }}:{{ manila_data_tag }}"
 
@@ -161,7 +168,7 @@ manila_share_default_volumes:
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "/run:/run{{ ':shared' if kolla_container_engine == 'docker' else '' }}"
   - "kolla_logs:/var/log/kolla/"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
   - "/lib/modules:/lib/modules:ro"
   - "{{ kolla_dev_repos_directory ~ '/manila:/dev-mode/manila' if manila_dev_mode | bool else '' }}"
 manila_scheduler_default_volumes:
@@ -169,14 +176,14 @@ manila_scheduler_default_volumes:
   - "/etc/localtime:/etc/localtime:ro"
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "kolla_logs:/var/log/kolla/"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
   - "{{ kolla_dev_repos_directory ~ '/manila:/dev-mode/manila' if manila_dev_mode | bool else '' }}"
 manila_api_default_volumes:
   - "{{ node_config_directory }}/manila-api/:{{ container_config_directory }}/:ro"
   - "/etc/localtime:/etc/localtime:ro"
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "kolla_logs:/var/log/kolla/"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
   - "{{ kolla_dev_repos_directory ~ '/manila:/dev-mode/manila' if manila_dev_mode | bool else '' }}"
 manila_data_default_volumes:
   - "{{ node_config_directory }}/manila-data/:{{ container_config_directory }}/:ro"
@@ -233,19 +240,25 @@ manila_backends:
     enabled: "{{ enable_manila_backend_glusterfs_nfs | bool }}"
     protocols:
       - "NFS"
+  - name: "fb1"
+    driver: "flashblade"
+    enabled: "{{ enable_manila_backend_flashblade | bool }}"
+    protocols:
+      - "NFS"
+
 
 manila_ceph_backends:
   - name: "cephfsnative1"
     share_name: "CEPHFS1"
     driver: "cephfsnative"
-    cluster: "ceph"
+    cluster: "{{ ceph_cluster }}"
     enabled: "{{ enable_manila_backend_cephfs_native | bool }}"
     protocols:
       - "CEPHFS"
   - name: "cephfsnfs1"
     share_name: "CEPHFSNFS1"
     driver: "cephfsnfs"
-    cluster: "ceph"
+    cluster: "{{ ceph_cluster }}"
     enabled: "{{ enable_manila_backend_cephfs_nfs | bool }}"
     protocols:
       - "NFS"
@@ -308,3 +321,11 @@ manila_cephfs_filesystem_name: ""
 ####################
 manila_glusterfs_share_layout: "layout_volume.GlusterfsVolumeMappedLayout"
 manila_glusterfs_nfs_server_type: "Gluster"
+
+# Database
+manila_database_enable_tls_internal: "{{ database_enable_tls_internal | bool }}"
+
+###################
+# Copy certificates
+###################
+manila_copy_certs: "{{ kolla_copy_ca_into_containers | bool or manila_database_enable_tls_internal | bool }}"

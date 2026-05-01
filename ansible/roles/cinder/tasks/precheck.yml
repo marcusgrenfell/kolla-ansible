@@ -23,7 +23,7 @@
     timeout: 1
     state: stopped
   when:
-    - container_facts['cinder_api'] is not defined
+    - container_facts.containers['cinder_api'] is not defined
     - inventory_hostname in groups['cinder-api']
 
 - name: Checking at least one valid backend is enabled for Cinder
@@ -36,13 +36,12 @@
     - not enable_cinder_backend_lvm | bool
     - not enable_cinder_backend_nfs | bool
     - not cinder_backend_ceph | bool
-    - not cinder_backend_vmwarevc_vmdk | bool
-    - not cinder_backend_vmware_vstorage_object | bool
     - not enable_cinder_backend_quobyte | bool
     - not enable_cinder_backend_pure_iscsi | bool
     - not enable_cinder_backend_pure_fc | bool
     - not enable_cinder_backend_pure_roce | bool
     - not enable_cinder_backend_pure_nvme_tcp | bool
+    - not enable_cinder_backend_lightbits | bool
 
 - name: Checking LVM volume group exists for Cinder
   become: true
@@ -56,6 +55,16 @@
     - enable_cinder_backend_lvm | bool
     - inventory_hostname in groups['cinder-volume']
 
+- name: Checking for coordination backend if Ceph backend is enabled
+  run_once: True
+  fail:
+    msg: "Please enable valkey or etcd when using Cinder Ceph backend"
+  when:
+    - not skip_cinder_backend_check | bool
+    - cinder_backend_ceph | bool
+    - cinder_coordination_backend == ''
+    - groups['cinder-volume'] | length > 1
+
 - name: Check if S3 configurations are defined
   assert:
     that:
@@ -67,6 +76,16 @@
     - cinder_backup_s3_access_key
     - cinder_backup_s3_secret_key
   when: cinder_backup_driver == "s3"
+
+- name: Check if Lightbits configurations are defined
+  assert:
+    that:
+      - vars[item] is defined
+    msg: "Cinder Lightbits backend is enabled, the {{ item }} variable must be defined."
+  with_items:
+    - lightos_api_address
+    - lightos_jwt
+  when: enable_cinder_backend_lightbits == "yes"
 
 - name: Check if cinder_cluster_name is configured for HA configurations
   assert:

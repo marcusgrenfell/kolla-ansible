@@ -8,6 +8,7 @@ gnocchi_services:
     volumes: "{{ gnocchi_api_default_volumes + gnocchi_api_extra_volumes }}"
     dimensions: "{{ gnocchi_api_dimensions }}"
     healthcheck: "{{ gnocchi_api_healthcheck }}"
+    wsgi: "gnocchi.wsgi.api:application"
     haproxy:
       gnocchi_api:
         enabled: "{{ enable_gnocchi }}"
@@ -15,6 +16,8 @@ gnocchi_services:
         external: false
         port: "{{ gnocchi_api_port }}"
         listen_port: "{{ gnocchi_api_listen_port }}"
+        backend_http_extra:
+          - "option httpchk"
       gnocchi_api_external:
         enabled: "{{ enable_gnocchi }}"
         mode: "http"
@@ -22,6 +25,8 @@ gnocchi_services:
         external_fqdn: "{{ gnocchi_external_fqdn }}"
         port: "{{ gnocchi_api_public_port }}"
         listen_port: "{{ gnocchi_api_listen_port }}"
+        backend_http_extra:
+          - "option httpchk"
   gnocchi-metricd:
     container_name: gnocchi_metricd
     group: gnocchi-metricd
@@ -47,13 +52,6 @@ gnocchi_config_validation:
     config: "/etc/gnocchi/gnocchi.conf"
 
 ####################
-# Swift
-####################
-swift_keystone_user: "swift"
-swift_admin_tenant_name: "admin"
-
-
-####################
 # Database
 ####################
 gnocchi_database_name: "gnocchi"
@@ -69,8 +67,11 @@ gnocchi_database_shard:
   users:
     - user: "{{ gnocchi_database_user }}"
       password: "{{ gnocchi_database_password }}"
+      shard_id: "{{ gnocchi_database_shard_id }}"
   rules:
     - schema: "{{ gnocchi_database_name }}"
+      shard_id: "{{ gnocchi_database_shard_id }}"
+    - user: "{{ gnocchi_database_user }}"
       shard_id: "{{ gnocchi_database_shard_id }}"
 
 
@@ -79,15 +80,15 @@ gnocchi_database_shard:
 ####################
 gnocchi_tag: "{{ openstack_tag }}"
 
-gnocchi_api_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}gnocchi-api"
+gnocchi_api_image: "{{ docker_image_url }}gnocchi-api"
 gnocchi_api_tag: "{{ gnocchi_tag }}"
 gnocchi_api_image_full: "{{ gnocchi_api_image }}:{{ gnocchi_api_tag }}"
 
-gnocchi_statsd_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}gnocchi-statsd"
+gnocchi_statsd_image: "{{ docker_image_url }}gnocchi-statsd"
 gnocchi_statsd_tag: "{{ gnocchi_tag }}"
 gnocchi_statsd_image_full: "{{ gnocchi_statsd_image }}:{{ gnocchi_statsd_tag }}"
 
-gnocchi_metricd_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}gnocchi-metricd"
+gnocchi_metricd_image: "{{ docker_image_url }}gnocchi-metricd"
 gnocchi_metricd_tag: "{{ gnocchi_tag }}"
 gnocchi_metricd_image_full: "{{ gnocchi_metricd_image }}:{{ gnocchi_metricd_tag }}"
 
@@ -191,3 +192,16 @@ gnocchi_ks_users:
     role: "admin"
 
 gnocchi_ceph_cluster: "ceph"
+
+# Database
+gnocchi_database_enable_tls_internal: "{{ database_enable_tls_internal | bool }}"
+
+###################
+# Copy certificates
+###################
+gnocchi_copy_certs: "{{ kolla_copy_ca_into_containers | bool or gnocchi_database_enable_tls_internal | bool }}"
+
+####################
+# WSGI
+####################
+gnocchi_wsgi_provider: "uwsgi"

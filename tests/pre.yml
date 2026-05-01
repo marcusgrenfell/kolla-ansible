@@ -52,6 +52,12 @@
           - "veth-{{ neutron_external_bridge_name }}-ext"
         bridge_name: "{{ neutron_external_bridge_name }}"
   tasks:
+    - name: Set Rockylinux mirror to download.rockylinux.org
+      become: true
+      ansible.builtin.shell:
+        cmd: sed -i 's/mirrorlist/#mirrorlist/g; s/#baseurl/baseurl/g' /etc/yum.repos.d/rocky.repo
+      when: ansible_facts.distribution == "Rocky"
+
     # NOTE(yoctozepto): we use gawk to add time to each logged line
     # outside of Ansible (e.g. for init-runonce)
     - name: Install gawk and required Python modules
@@ -61,12 +67,19 @@
           - gawk
           - python3-pip
           - python3-setuptools
+          - python3-requests
+
+    - name: Install stestr
+      become: true
+      pip:
+        break_system_packages: true
+        name: stestr
 
     - name: Install lvm on storage scenarios
       become: true
       package:
         name: lvm2
-      when: scenario in ['cephadm', 'zun', 'swift']
+      when: scenario in ['cephadm', 'zun']
 
     - name: Ensure /tmp/logs/ dir
       file:
@@ -127,31 +140,3 @@
       until: "'synchronized: yes' in timedatectl_status.stdout"
       retries: 90
       delay: 10
-
-    # TODO(mnasiadka): Remove when both podman and cephadm packages get promoted to usual repos
-    - name: Enable noble-proposed repository on Ubuntu 24.04
-      apt_repository:
-        repo: "deb http://archive.ubuntu.com/ubuntu/ noble-proposed restricted main multiverse universe"
-        state: present
-      become: true
-      when:
-        - container_engine in ['cephadm', 'podman']
-        - ansible_facts.distribution == "Ubuntu"
-        - ansible_facts.distribution_release == "noble"
-
-    # TODO(mnasiadka): Remove once ceph release is out with patched https://tracker.ceph.com/issues/66389
-    - name: Handling for cephadm apparmor bug on Ubuntu Noble 24.04
-      when:
-        - ansible_facts.distribution == "Ubuntu"
-        - ansible_facts.distribution_release == "noble"
-        - scenario == "cephadm"
-      block:
-        - name: Install AppArmor on Ubuntu Noble 24.04
-          apt:
-            name: apparmor
-          become: true
-
-        - name: Disable MongoDB Compass AppArmor profile
-          command:
-            cmd: "apparmor_parser -R /etc/apparmor.d/MongoDB_Compass"
-          become: true

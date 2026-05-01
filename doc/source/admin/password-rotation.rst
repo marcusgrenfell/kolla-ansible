@@ -58,7 +58,7 @@ applied this way.
 * ``osprofiler_secret``
 * ``prometheus_alertmanager_password``
 * ``qdrouterd_password``
-* ``redis_master_password``
+* ``valkey_master_password``
 
 It is possible to change more secrets however some require manual steps. The
 manual steps vary depending on the secret. They are listed below in the order
@@ -142,7 +142,7 @@ manually.
 
    .. code:: bash
 
-      mysql --batch -uroot -p
+      mariadb --batch -uroot -p
 
 #. Check the current state of the ``root`` user:
 
@@ -237,7 +237,7 @@ RabbitMQ containers and volumes. Because the RabbitMQ containers are destroyed,
 
    .. code-block:: bash
 
-      kolla-ansible -i inventory stop
+      kolla-ansible stop -i inventory
 
 #. On each node running RabbitMQ, destroy its containers and volumes:
 
@@ -251,7 +251,7 @@ RabbitMQ containers and volumes. Because the RabbitMQ containers are destroyed,
 
    .. code-block:: bash
 
-      kolla-ansible -i inventory deploy
+      kolla-ansible deploy -i inventory
 
 Post-redeploy changes
 ^^^^^^^^^^^^^^^^^^^^^

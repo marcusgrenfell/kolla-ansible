@@ -29,7 +29,7 @@
     octavia_policy_file: "{{ octavia_policy.results.0.stat.path | basename }}"
     octavia_policy_file_path: "{{ octavia_policy.results.0.stat.path }}"
   when:
-    - octavia_policy.results
+    - octavia_policy.results | length > 0
 
 - name: Copying over existing policy file
   template:
@@ -40,12 +40,10 @@
   when:
     - octavia_policy_file is defined
   with_dict: "{{ octavia_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - include_tasks: copy-certs.yml
   when:
-    - kolla_copy_ca_into_containers | bool or octavia_enable_tls_backend | bool
+    - octavia_copy_certs | bool
 
 - name: Copying over config.json files for services
   template:
@@ -54,8 +52,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ octavia_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - name: Copying over octavia-wsgi.conf
   vars:
@@ -69,9 +65,28 @@
     - "{{ node_custom_config }}/octavia/{{ inventory_hostname }}/octavia-wsgi.conf"
     - "{{ node_custom_config }}/octavia/octavia-wsgi.conf"
     - "octavia-wsgi.conf.j2"
-  when: service | service_enabled_and_mapped_to_host
-  notify:
-    - Restart octavia-api container
+  when:
+    - service | service_enabled_and_mapped_to_host
+    - octavia_wsgi_provider == "apache"
+
+- name: "Configure uWSGI for Octavia"
+  include_role:
+    name: service-uwsgi-config
+  vars:
+    project_services: "{{ octavia_services }}"
+    service: "{{ octavia_services['octavia-api'] }}"
+    service_name: "octavia-api"
+    service_uwsgi_config_http_port: "{{ octavia_api_listen_port }}"
+    service_uwsgi_config_log_file_chmod: "644"
+    service_uwsgi_config_module: "{{ service.wsgi }}"
+    service_uwsgi_config_tls_backend: "{{ octavia_enable_tls_backend | bool }}"
+    service_uwsgi_config_tls_cert: "/etc/octavia/certs/octavia-cert.pem"
+    service_uwsgi_config_tls_key: "/etc/octavia/certs/octavia-key.pem"
+    service_uwsgi_config_uid: "octavia"
+    service_uwsgi_config_workers: "{{ octavia_api_workers }}"
+  when:
+    - service | service_enabled_and_mapped_to_host
+    - octavia_wsgi_provider == "uwsgi"
 
 - name: Copying over octavia.conf
   vars:
@@ -87,8 +102,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ octavia_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - block:
 
@@ -114,8 +127,6 @@
       become: true
       when: service | service_enabled_and_mapped_to_host
       with_items: "{{ octavia_amphora_keys }}"
-      notify:
-        - Restart octavia-worker container
 
     - name: Copying certificate files for octavia-housekeeping
       vars:
@@ -127,8 +138,6 @@
       become: true
       when: service | service_enabled_and_mapped_to_host
       with_items: "{{ octavia_amphora_keys }}"
-      notify:
-        - Restart octavia-housekeeping container
 
     - name: Copying certificate files for octavia-health-manager
       vars:
@@ -140,8 +149,6 @@
       become: true
       when: service | service_enabled_and_mapped_to_host
       with_items: "{{ octavia_amphora_keys }}"
-      notify:
-        - Restart octavia-health-manager container
 
   when: "'amphora' in octavia_provider_drivers"
   vars:

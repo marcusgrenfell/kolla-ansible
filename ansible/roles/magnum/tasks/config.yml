@@ -26,7 +26,7 @@
     magnum_policy_file: "{{ magnum_policy.results.0.stat.path | basename }}"
     magnum_policy_file_path: "{{ magnum_policy.results.0.stat.path }}"
   when:
-    - magnum_policy.results
+    - magnum_policy.results | length > 0
 
 - name: Check if kubeconfig file is supplied
   stat:
@@ -44,8 +44,6 @@
   when:
     - magnum_kubeconfig_file.stat.exists
   with_dict: "{{ magnum_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container
 
 - name: Set magnum kubeconfig file's path
   set_fact:
@@ -55,7 +53,7 @@
 
 - include_tasks: copy-certs.yml
   when:
-    - kolla_copy_ca_into_containers | bool
+    - magnum_copy_certs | bool
 
 - name: Copying over config.json files for services
   template:
@@ -64,8 +62,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ magnum_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container
 
 - name: Copying over magnum.conf
   vars:
@@ -81,8 +77,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ magnum_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container
 
 - name: Copying over existing policy file
   template:
@@ -93,5 +87,3 @@
   when:
     - magnum_policy_file is defined
   with_dict: "{{ magnum_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container

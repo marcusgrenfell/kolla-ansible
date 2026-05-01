@@ -17,7 +17,6 @@
           command: "{{ kolla_container_engine }} exec bifrost_deploy systemctl stop {{ item }}.service"
           with_items:
             - ironic
-            - ironic-inspector
             - mariadb
             - nginx
 
@@ -28,7 +27,7 @@
             common_options: "{{ docker_common_options }}"
             name: "bifrost_deploy"
 
-      when: "'bifrost_deploy' in container_facts"
+      when: "container_facts.containers['bifrost_deploy'] is defined"
 
   when:
     - inventory_hostname in groups['bifrost']

@@ -8,6 +8,7 @@ placement_services:
     volumes: "{{ placement_api_default_volumes + placement_api_extra_volumes }}"
     dimensions: "{{ placement_api_dimensions }}"
     healthcheck: "{{ placement_api_healthcheck }}"
+    wsgi: "placement.wsgi.api:application"
     haproxy:
       placement_api:
         enabled: "{{ enable_placement }}"
@@ -16,6 +17,8 @@ placement_services:
         port: "{{ placement_api_port }}"
         listen_port: "{{ placement_api_listen_port }}"
         tls_backend: "{{ placement_enable_tls_backend }}"
+        backend_http_extra:
+          - "option httpchk GET /"
       placement_api_external:
         enabled: "{{ enable_placement }}"
         mode: "http"
@@ -24,6 +27,8 @@ placement_services:
         port: "{{ placement_api_public_port }}"
         listen_port: "{{ placement_api_listen_port }}"
         tls_backend: "{{ placement_enable_tls_backend }}"
+        backend_http_extra:
+          - "option httpchk GET /"
 
 ####################
 # Config Validate
@@ -48,8 +53,11 @@ placement_database_shard:
   users:
     - user: "{{ placement_database_user }}"
       password: "{{ placement_database_password }}"
+      shard_id: "{{ placement_database_shard_id }}"
   rules:
     - schema: "{{ placement_database_name }}"
+      shard_id: "{{ placement_database_shard_id }}"
+    - user: "{{ placement_database_user }}"
       shard_id: "{{ placement_database_shard_id }}"
 
 
@@ -58,7 +66,7 @@ placement_database_shard:
 ####################
 placement_tag: "{{ openstack_tag }}"
 
-placement_api_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}placement-api"
+placement_api_image: "{{ docker_image_url }}placement-api"
 placement_api_tag: "{{ placement_tag }}"
 placement_api_image_full: "{{ placement_api_image }}:{{ placement_api_tag }}"
 
@@ -142,3 +150,16 @@ placement_ks_users:
 # TLS
 ####################
 placement_enable_tls_backend: "{{ kolla_enable_tls_backend }}"
+
+# Database
+placement_database_enable_tls_internal: "{{ database_enable_tls_internal | bool }}"
+
+###################
+# Copy certificates
+###################
+placement_copy_certs: "{{ kolla_copy_ca_into_containers | bool or placement_enable_tls_backend | bool or placement_database_enable_tls_internal | bool }}"
+
+####################
+# WSGI
+####################
+placement_wsgi_provider: "uwsgi"

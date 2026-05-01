@@ -30,7 +30,7 @@ kuryr_config_validation:
 ####################
 # Docker
 ####################
-kuryr_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}kuryr-libnetwork"
+kuryr_image: "{{ docker_image_url }}kuryr-libnetwork"
 kuryr_tag: "{{ openstack_tag }}"
 kuryr_image_full: "{{ kuryr_image }}:{{ kuryr_tag }}"
 
@@ -93,3 +93,8 @@ kuryr_ks_users:
 # Endpoints
 ##########
 kuryr_internal_endpoint: "{{ internal_protocol }}://{{ api_interface_address | put_address_in_context('url') }}:{{ kuryr_port }}"
+
+###################
+# Copy certificates
+###################
+kuryr_copy_certs: "{{ kolla_copy_ca_into_containers | bool }}"

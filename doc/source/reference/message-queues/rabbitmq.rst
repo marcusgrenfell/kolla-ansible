@@ -113,22 +113,10 @@ https://www.rabbitmq.com/runtime.html#busy-waiting.
 High Availability
 ~~~~~~~~~~~~~~~~~
 
-In the Epoxy release of Kolla, the version of RabbitMQ will be updated to 4.0.
-As a result, all queues must be migrated to a durable type prior to upgrading
-to Epoxy. This can be done by setting the following options and then following
-the migration procedure outlined below.
-
-.. code-block:: console
-
-   om_enable_queue_manager: true
-   om_enable_rabbitmq_quorum_queues: true
-   om_enable_rabbitmq_transient_quorum_queue: true
-   om_enable_rabbitmq_stream_fanout: true
-
-RabbitMQ also offer queues called streams, which can be used to replace
-"fanout" queues with a more performant alternative. This will be enabled by
-default in Epoxy, and we strongly suggest above to enable this too. However, it
-remains configurable so can be disabled by instead setting
+With the release of RabbitMQ 4.0, all queues are highly available as they are
+configured to be quorum queues by default. RabbitMQ also offer queues called
+streams, which can be used to replace "fanout" queues with a more performant
+alternative. This is enabled by default, but can be disabled by setting
 ``om_enable_rabbitmq_stream_fanout: false``. When changing queues to a
 different type, the follow procedure will be needed.
 
@@ -172,55 +160,3 @@ different type, the follow procedure will be needed.
    .. code-block:: console
 
       kolla-ansible deploy --tags <service-tags>
-
-SLURP
-~~~~~
-
-.. note::
-
-   The version of RabbitMQ did not increase in Dalmatian, so this will not be
-   needed for a skip-level upgrade to Epoxy.
-
-RabbitMQ has two major version releases per year but does not support jumping
-two versions in one upgrade. So if you want to perform a skip-level upgrade,
-you must first upgrade RabbitMQ to an intermediary version. To do this, Kolla
-provides multiple RabbitMQ versions in the odd OpenStack releases. To use the
-upgrade from Antelope to Caracal as an example, we start on RabbitMQ version
-3.11. In Antelope, you should upgrade to RabbitMQ version 3.12 with the command
-below. You can then proceed with the usual SLURP upgrade to Caracal (and
-therefore RabbitMQ version 3.13).
-
-.. warning::
-
-   This command should be run from the Antelope release.
-
-   Note that this command is NOT idempotent. See "RabbitMQ versions" below for
-   an alternative approach.
-
-.. code-block:: console
-
-   kolla-ansible rabbitmq-upgrade 3.12
-
-RabbitMQ versions
-~~~~~~~~~~~~~~~~~
-
-Alternatively, you can set ``rabbitmq_image`` in your configuration
-``globals.yml`` for idempotence in deployments. As an example, Kolla ships
-versions 3.11, 3.12 and 3.13 of RabbitMQ in Antelope. By default, Antelope
-Kolla-Ansible will deploy version 3.11. If you wish to deploy a later version,
-you must override the image. if you want to use version 3.12 change
-``rabbitmq_image`` in ``globals.yml`` as follows:
-
-.. code-block:: yaml
-
-   rabbitmq_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/rabbitmq-3-12"
-
-You can then upgrade RabbitMQ with the usual command:
-
-.. code-block:: console
-
-   kolla-ansible upgrade --tags rabbitmq
-
-Note again that RabbitMQ does not support upgrades between more than one major
-version, so if you wish to upgrade to version 3.13 you must first upgrade to
-3.12.

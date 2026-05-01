@@ -5,6 +5,7 @@
     container_engine: "{{ kolla_container_engine }}"
     module_name: mysql_user
     module_args:
+      ca_cert: "{{ openstack_cacert if database_enable_tls_backend | bool else omit }}"
       login_host: "{{ api_interface_address }}"
       login_port: "{{ mariadb_port }}"
       login_user: "{{ database_user }}"
@@ -22,12 +23,13 @@
     container_engine: "{{ kolla_container_engine }}"
     module_name: mysql_user
     module_args:
+      ca_cert: "{{ openstack_cacert if database_enable_tls_backend | bool else omit }}"
       login_host: "{{ api_interface_address }}"
       login_port: "{{ mariadb_port }}"
       login_user: "{{ database_user }}"
       login_password: "{{ database_password }}"
       name: "{{ mariadb_monitor_user }}"
-      password: "{% if enable_proxysql | bool %}{{ mariadb_monitor_password }}{% endif %}"
+      password: "{{ mariadb_monitor_password }}"
       host: "%"
       priv: "*.*:USAGE,REPLICATION CLIENT"
   when:
@@ -39,6 +41,7 @@
     container_engine: "{{ kolla_container_engine }}"
     module_name: mysql_user
     module_args:
+      ca_cert: "{{ openstack_cacert if database_enable_tls_backend | bool else omit }}"
       login_host: "{{ api_interface_address }}"
       login_port: "{{ mariadb_port }}"
       login_user: "{{ mariadb_shard_database_user }}"
@@ -58,6 +61,7 @@
     container_engine: "{{ kolla_container_engine }}"
     module_name: mysql_user
     module_args:
+      ca_cert: "{{ openstack_cacert if database_enable_tls_backend | bool else omit }}"
       login_host: "{{ api_interface_address }}"
       login_port: "{{ mariadb_port }}"
       login_user: "{{ mariadb_shard_database_user }}"

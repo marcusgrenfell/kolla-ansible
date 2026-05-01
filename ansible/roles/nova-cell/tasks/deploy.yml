@@ -2,6 +2,8 @@
 - include_tasks: clone.yml
   when: nova_dev_mode | bool
 
+- import_tasks: version-check.yml
+
 - import_tasks: config-host.yml
 
 - import_tasks: config.yml
@@ -35,5 +37,3 @@
     # and there is a cell conductor in the inventory to delegate to.
     - all_computes_in_batch | length > 0
     - groups[nova_cell_conductor_group] | length > 0
-
-- import_tasks: post-config.yml

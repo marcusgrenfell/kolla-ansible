@@ -170,9 +170,6 @@ control
 [horizon:children]
 control
 
-[swift:children]
-control
-
 [barbican:children]
 control
 
@@ -228,14 +225,15 @@ deployment
 [zun:children]
 control
 
+# TODO(gkoper): Remove redis group after G/2026.1 release
 [redis:children]
+control
+
+[valkey:children]
 control
 
 [blazar:children]
 control
-
-[venus:children]
-monitoring
 
 [letsencrypt:children]
 loadbalancer
@@ -281,6 +279,9 @@ nova
 [nova-conductor:children]
 nova
 
+[nova-metadata:children]
+nova
+
 [nova-super-conductor:children]
 nova
 
@@ -300,10 +301,16 @@ nova
 nova
 
 # Neutron
-[neutron-server:children]
-control
+[ironic-neutron-agent:children]
+neutron
+
+[neutron-bgp-dragent:children]
+neutron
 
 [neutron-dhcp-agent:children]
+neutron
+
+[neutron-infoblox-ipam-agent:children]
 neutron
 
 [neutron-l3-agent:children]
@@ -312,23 +319,26 @@ neutron
 [neutron-metadata-agent:children]
 neutron
 
-[neutron-ovn-metadata-agent:children]
-compute
-network
-
-[neutron-bgp-dragent:children]
-neutron
-
-[neutron-infoblox-ipam-agent:children]
-neutron
-
 [neutron-metering-agent:children]
 neutron
 
-[ironic-neutron-agent:children]
-neutron
+[neutron-periodic-worker:children]
+control
+
+[neutron-rpc-server:children]
+control
+
+[neutron-server:children]
+control
 
 [neutron-ovn-agent:children]
+compute
+network
+
+[neutron-ovn-maintenance-worker:children]
+control
+
+[neutron-ovn-metadata-agent:children]
 compute
 network
 
@@ -374,19 +384,6 @@ network
 [manila-data:children]
 manila
 
-# Swift
-[swift-proxy-server:children]
-swift
-
-[swift-account-server:children]
-storage
-
-[swift-container-server:children]
-storage
-
-[swift-object-server:children]
-storage
-
 # Barbican
 [barbican-api:children]
 barbican
@@ -414,7 +411,13 @@ ironic
 [ironic-conductor:children]
 ironic
 
+{# NOTE(mnasiadka): Remove in Gazpacho/2026.1 release #}
+{% if is_upgrade | bool %}
 [ironic-inspector:children]
+ironic
+
+{% endif %}
+[ironic-dnsmasq:children]
 ironic
 
 [ironic-tftp:children]
@@ -594,12 +597,6 @@ storage
 [prometheus-mysqld-exporter:children]
 mariadb
 
-# TODO(dougszu): Remove in D cycle
-{% if is_upgrade %}
-[prometheus-haproxy-exporter:children]
-loadbalancer
-{% endif %}
-
 [prometheus-memcached-exporter:children]
 memcached
 
@@ -624,12 +621,6 @@ monitoring
 
 [prometheus-libvirt-exporter:children]
 compute
-
-{% if is_upgrade | bool %}
-{# TODO: Remove me in 2025.2 #}
-[prometheus-msteams:children]
-prometheus-alertmanager
-{% endif %}
 
 # NOTE(yoctozepto): In CI we want to test Masakari HA but not of other services,
 # to conserve the resources. Hence, we set Masakari groups to use both
@@ -669,11 +660,8 @@ ovn-database
 [ovn-sb-db:children]
 ovn-database
 
-[venus-api:children]
-venus
-
-[venus-manager:children]
-venus
+[ovn-sb-db-relay:children]
+ovn-database
 
 [letsencrypt-webserver:children]
 letsencrypt

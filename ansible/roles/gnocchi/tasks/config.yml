@@ -30,11 +30,11 @@
     gnocchi_policy_file: "{{ gnocchi_policy.results.0.stat.path | basename }}"
     gnocchi_policy_file_path: "{{ gnocchi_policy.results.0.stat.path }}"
   when:
-    - gnocchi_policy.results
+    - gnocchi_policy.results | length > 0
 
 - include_tasks: copy-certs.yml
   when:
-    - kolla_copy_ca_into_containers | bool
+    - gnocchi_copy_certs | bool
 
 - name: Copying over config.json files for services
   template:
@@ -43,8 +43,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ gnocchi_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container
 
 - name: Copying over gnocchi.conf
   vars:
@@ -60,8 +58,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ gnocchi_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container
 
 - name: Copying over wsgi-gnocchi.conf
   vars:
@@ -71,11 +67,26 @@
     dest: "{{ node_config_directory }}/{{ item }}/wsgi-gnocchi.conf"
     mode: "0660"
   become: true
-  when: service | service_enabled_and_mapped_to_host
+  when:
+    - gnocchi_wsgi_provider == "apache"
+    - service | service_enabled_and_mapped_to_host
   with_items:
     - "gnocchi-api"
-  notify:
-    - Restart gnocchi-api container
+
+- name: "Configure uWSGI for Gnocchi"
+  include_role:
+    name: service-uwsgi-config
+  vars:
+    project_services: "{{ gnocchi_services }}"
+    service: "{{ gnocchi_services['gnocchi-api'] }}"
+    service_name: "gnocchi-api"
+    service_uwsgi_config_http_port: "{{ gnocchi_api_listen_port }}"
+    service_uwsgi_config_module: "{{ service.wsgi }}"
+    service_uwsgi_config_uid: "gnocchi"
+    service_uwsgi_config_workers: "{{ gnocchi_api_workers }}"
+  when:
+    - gnocchi_wsgi_provider == "uwsgi"
+    - service | service_enabled_and_mapped_to_host
 
 - name: Copying over existing policy file
   template:
@@ -86,5 +97,3 @@
   when:
     - gnocchi_policy_file is defined
   with_dict: "{{ gnocchi_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container

@@ -85,7 +85,7 @@ class PodmanWorker(ContainerWorker):
         #  functionality is broken
         mounts = []
         filtered_volumes = {}
-        volumes = self.params.get('volumes', [])
+        volumes = self.params.get('volumes')
         if volumes:
             self.parse_volumes(volumes, mounts, filtered_volumes)
             # we can delete original volumes so it won't raise error later
@@ -149,10 +149,10 @@ class PodmanWorker(ContainerWorker):
     # Therefore, we must parse them and set the permissions ourselves
     # and send them to API separately.
     def parse_volumes(self, volumes, mounts, filtered_volumes):
-        # we can ignore empty strings
-        volumes = [item for item in volumes if item.strip()]
-
         for item in volumes:
+            if not item or not item.strip():
+                # we can ignore empty strings or null volumes
+                continue
             # if it starts with / it is bind not volume
             if item[0] == '/':
                 mode = None
@@ -221,7 +221,7 @@ class PodmanWorker(ContainerWorker):
             # NOTE(m.hiner): default ulimits have to be filtered out because
             # Podman would treat them as new ulimits and break the container
             # as a result. Names are a copy of
-            # default_podman_dimensions_el9 in /ansible/group_vars/all.yml
+            # default_podman_dimensions_el9 in group_vars
             for name in ['RLIMIT_NOFILE', 'RLIMIT_NPROC']:
                 ulimits.pop(name, None)
 
@@ -275,9 +275,10 @@ class PodmanWorker(ContainerWorker):
                     )
                 )
 
-    def check_volume(self):
+    def check_volume(self, name=None):
+        volume_name = name if name else self.params.get('name')
         try:
-            vol = self.pc.volumes.get(self.params.get('name'))
+            vol = self.pc.volumes.get(volume_name)
             return vol.attrs
         except APIError as e:
             if e.status_code == 404:
@@ -593,6 +594,9 @@ class PodmanWorker(ContainerWorker):
         return ulimits_opt
 
     def create_container(self):
+        # ensure volumes are pre-created before container creation
+        self.create_container_volumes()
+
         args = self.prepare_container_args()
         container = self.pc.containers.create(**args)
         if container.attrs == {}:
@@ -714,16 +718,32 @@ class PodmanWorker(ContainerWorker):
                     msg="Container timed out",
                     **container.attrs)
 
-    def create_volume(self):
-        if not self.check_volume():
+    def create_volume(self, name=None):
+        volume_name = name if name else self.params.get('name')
+        if not self.check_volume(name=volume_name):
             self.changed = True
             args = dict(
-                name=self.params.get('name'),
-                driver='local'
+                name=volume_name,
+                driver='local',
+                labels={'kolla_managed': 'true'}
             )
 
             vol = self.pc.volumes.create(**args)
             self.result = vol.attrs
+
+    def create_container_volumes(self):
+        volumes = self.params.get('volumes')
+        if not volumes:
+            return
+        # Filter out null / empty string volumes
+        volumes = [v for v in volumes if v]
+
+        for volume in volumes:
+            volume_name = volume.split(":")[0]
+            if "/" in volume_name:
+                continue
+
+            self.create_volume(name=volume_name)
 
     def remove_volume(self):
         if self.check_volume():

@@ -19,9 +19,9 @@ Host machine requirements
 
 The host machine must satisfy the following minimum requirements:
 
-- 2 network interfaces
-- 8GB main memory
-- 40GB disk space
+* 2 network interfaces
+* 8GB main memory
+* 40GB disk space
 
 See the :kolla-ansible-doc:`support matrix <user/support-matrix>` for details
 of supported host Operating Systems. Kolla Ansible supports the default Python
@@ -58,7 +58,7 @@ execution, which is described in
 
    .. code-block:: console
 
-      sudo apt install git python3-dev libffi-dev gcc libssl-dev
+      sudo apt install git python3-dev libffi-dev gcc libssl-dev libdbus-glib-1-dev
 
 Install dependencies for the virtual environment
 ------------------------------------------------
@@ -88,15 +88,6 @@ Install dependencies for the virtual environment
    .. code-block:: console
 
       pip install -U pip
-
-#. Install `Ansible <http://www.ansible.com>`__. Kolla Ansible requires at least
-   Ansible ``|ANSIBLE_VERSION_MIN|`` (or ansible-core
-   ``|ANSIBLE_CORE_VERSION_MIN|``) and supports up to ``|ANSIBLE_VERSION_MAX|``
-   (or ansible-core ``|ANSIBLE_CORE_VERSION_MAX|``).
-
-   .. code-block:: console
-
-      pip install 'ansible-core>=|ANSIBLE_CORE_VERSION_MIN|,<|ANSIBLE_CORE_VERSION_MAX|.99'
 
 
 Install Kolla-ansible
@@ -186,7 +177,7 @@ There are a few options that are required to deploy Kolla Ansible:
   - Rocky (``rocky``)
   - Ubuntu (``ubuntu``)
 
-  For newcomers, we recommend to use Rocky Linux 9 or Ubuntu 22.04.
+  For newcomers, we recommend to use Rocky Linux 10 or Ubuntu 24.04.
 
   .. code-block:: console
 
@@ -290,19 +281,19 @@ accordingly.
 
    .. code-block:: console
 
-      kolla-ansible -i ./all-in-one bootstrap-servers
+      kolla-ansible bootstrap-servers -i ./all-in-one
 
 #. Do pre-deployment checks for hosts:
 
    .. code-block:: console
 
-      kolla-ansible -i ./all-in-one prechecks
+      kolla-ansible prechecks -i ./all-in-one
 
 #. Finally proceed to actual OpenStack deployment:
 
    .. code-block:: console
 
-      kolla-ansible -i ./all-in-one deploy
+      kolla-ansible deploy -i ./all-in-one
 
 When this playbook finishes, OpenStack should be up, running and functional!
 If error occurs during execution, refer to

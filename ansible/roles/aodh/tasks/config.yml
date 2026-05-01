@@ -26,7 +26,7 @@
     aodh_policy_file: "{{ aodh_policy.results.0.stat.path | basename }}"
     aodh_policy_file_path: "{{ aodh_policy.results.0.stat.path }}"
   when:
-    - aodh_policy.results
+    - aodh_policy.results | length > 0
 
 - name: Copying over existing policy file
   template:
@@ -37,12 +37,10 @@
   when:
     - aodh_policy_file is defined
   with_dict: "{{ aodh_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - include_tasks: copy-certs.yml
   when:
-    - kolla_copy_ca_into_containers | bool
+    - aodh_copy_certs | bool
 
 - name: Copying over config.json files for services
   template:
@@ -51,8 +49,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ aodh_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
 
 - name: Copying over aodh.conf
   vars:
@@ -68,8 +64,21 @@
     mode: "0660"
   become: true
   with_dict: "{{ aodh_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - "Restart {{ item.key }} container"
+
+- name: "Configure uWSGI for {{ project_name }}"
+  include_role:
+    name: service-uwsgi-config
+  vars:
+    project_services: "{{ aodh_services }}"
+    service: "{{ aodh_services[service_name] }}"
+    service_name: "aodh-api"
+    service_uwsgi_config_http_port: "{{ aodh_api_listen_port }}"
+    service_uwsgi_config_module: "{{ service.wsgi }}"
+    service_uwsgi_config_uid: "aodh"
+    service_uwsgi_config_workers: "{{ aodh_api_workers }}"
+  when:
+    - aodh_wsgi_provider == "uwsgi"
+    - service | service_enabled_and_mapped_to_host
 
 - name: Copying over wsgi-aodh files for services
   vars:
@@ -79,6 +88,6 @@
     dest: "{{ node_config_directory }}/aodh-api/wsgi-aodh.conf"
     mode: "0660"
   become: true
-  when: service | service_enabled_and_mapped_to_host
-  notify:
-    - "Restart aodh-api container"
+  when:
+    - aodh_wsgi_provider == "apache"
+    - service | service_enabled_and_mapped_to_host

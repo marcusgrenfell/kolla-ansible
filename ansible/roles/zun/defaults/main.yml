@@ -15,6 +15,8 @@ zun_services:
         external: false
         port: "{{ zun_api_port }}"
         listen_port: "{{ zun_api_listen_port }}"
+        backend_http_extra:
+          - "option httpchk"
       zun_api_external:
         enabled: "{{ enable_zun }}"
         mode: "http"
@@ -22,6 +24,8 @@ zun_services:
         external_fqdn: "{{ zun_external_fqdn }}"
         port: "{{ zun_api_public_port }}"
         listen_port: "{{ zun_api_listen_port }}"
+        backend_http_extra:
+          - "option httpchk"
   zun-wsproxy:
     container_name: zun_wsproxy
     group: zun-wsproxy
@@ -83,8 +87,11 @@ zun_database_shard:
   users:
     - user: "{{ zun_database_user }}"
       password: "{{ zun_database_password }}"
+      shard_id: "{{ zun_database_shard_id }}"
   rules:
     - schema: "{{ zun_database_name }}"
+      shard_id: "{{ zun_database_shard_id }}"
+    - user: "{{ zun_database_user }}"
       shard_id: "{{ zun_database_shard_id }}"
 
 
@@ -93,19 +100,19 @@ zun_database_shard:
 ####################
 zun_tag: "{{ openstack_tag }}"
 
-zun_api_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}zun-api"
+zun_api_image: "{{ docker_image_url }}zun-api"
 zun_api_tag: "{{ zun_tag }}"
 zun_api_image_full: "{{ zun_api_image }}:{{ zun_api_tag }}"
 
-zun_wsproxy_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}zun-wsproxy"
+zun_wsproxy_image: "{{ docker_image_url }}zun-wsproxy"
 zun_wsproxy_tag: "{{ zun_tag }}"
 zun_wsproxy_image_full: "{{ zun_wsproxy_image }}:{{ zun_wsproxy_tag }}"
 
-zun_compute_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}zun-compute"
+zun_compute_image: "{{ docker_image_url }}zun-compute"
 zun_compute_tag: "{{ zun_tag }}"
 zun_compute_image_full: "{{ zun_compute_image }}:{{ zun_compute_tag }}"
 
-zun_cni_daemon_image: "{{ docker_registry ~ '/' if docker_registry else '' }}{{ docker_namespace }}/{{ docker_image_name_prefix }}zun-cni-daemon"
+zun_cni_daemon_image: "{{ docker_image_url }}zun-cni-daemon"
 zun_cni_daemon_tag: "{{ zun_tag }}"
 zun_cni_daemon_image_full: "{{ zun_cni_daemon_image }}:{{ zun_cni_daemon_tag }}"
 
@@ -173,14 +180,14 @@ zun_api_default_volumes:
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "{{ kolla_dev_repos_directory ~ '/zun:/dev-mode/zun' if zun_dev_mode | bool else '' }}"
   - "kolla_logs:/var/log/kolla/"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
 zun_wsproxy_default_volumes:
   - "{{ node_config_directory }}/zun-wsproxy/:{{ container_config_directory }}/:ro"
   - "/etc/localtime:/etc/localtime:ro"
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "{{ kolla_dev_repos_directory ~ '/zun:/dev-mode/zun' if zun_dev_mode | bool else '' }}"
   - "kolla_logs:/var/log/kolla/"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
 zun_compute_default_volumes:
   - "{{ node_config_directory }}/zun-compute/:{{ container_config_directory }}/:ro"
   - "/etc/localtime:/etc/localtime:ro"
@@ -199,7 +206,7 @@ zun_cni_daemon_default_volumes:
   - "/etc/localtime:/etc/localtime:ro"
   - "{{ '/etc/timezone:/etc/timezone:ro' if ansible_facts.os_family == 'Debian' else '' }}"
   - "kolla_logs:/var/log/kolla/"
-  - "{{ '/dev/shm:/dev/shm' if om_enable_queue_manager | bool else '' }}"
+  - "{{ '/dev/shm:/dev/shm' }}"
   - "{{ kolla_dev_repos_directory ~ '/zun:/dev-mode/zun' if zun_dev_mode | bool else '' }}"
   - "/run:/run{{ ':shared' if kolla_container_engine == 'docker' else '' }}"
 
@@ -249,3 +256,11 @@ zun_ks_users:
     role: "admin"
 
 zun_ceph_cluster: "ceph"
+
+# Database
+zun_database_enable_tls_internal: "{{ database_enable_tls_internal | bool }}"
+
+###################
+# Copy certificates
+###################
+zun_copy_certs: "{{ kolla_copy_ca_into_containers | bool or zun_database_enable_tls_internal | bool }}"

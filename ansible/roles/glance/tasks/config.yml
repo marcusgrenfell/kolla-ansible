@@ -30,11 +30,11 @@
     glance_policy_file: "{{ glance_policy.results.0.stat.path | basename }}"
     glance_policy_file_path: "{{ glance_policy.results.0.stat.path }}"
   when:
-    - glance_policy.results
+    - glance_policy.results | length > 0
 
 - include_tasks: copy-certs.yml
   when:
-    - kolla_copy_ca_into_containers | bool or glance_enable_tls_backend | bool
+    - glance_copy_certs | bool
 
 - name: Creating TLS backend PEM File
   vars:
@@ -55,8 +55,6 @@
     mode: "0660"
   become: true
   with_dict: "{{ glance_services | select_services_enabled_and_mapped_to_host }}"
-  notify:
-    - Restart {{ item.key }} container
 
 - name: Copying over glance-api.conf
   vars:
@@ -72,8 +70,6 @@
     mode: "0660"
   become: true
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - Restart glance-api container
 
 - name: Copying over glance-cache.conf for glance_api
   vars:
@@ -90,26 +86,6 @@
   when:
     - service | service_enabled_and_mapped_to_host
     - enable_glance_image_cache | bool
-  notify:
-    - Restart glance-api container
-
-- name: Copying over glance-swift.conf for glance_api
-  vars:
-    service: "{{ glance_services['glance-api'] }}"
-  merge_configs:
-    sources:
-      - "{{ role_path }}/templates/glance-swift.conf.j2"
-      - "{{ node_custom_config }}/glance-swift.conf"
-      - "{{ node_custom_config }}/glance/glance-swift.conf"
-      - "{{ node_custom_config }}/glance/{{ inventory_hostname }}/glance-swift.conf"
-    dest: "{{ node_config_directory }}/glance-api/glance-swift.conf"
-    mode: "0660"
-  become: true
-  when:
-    - service | service_enabled_and_mapped_to_host
-    - glance_backend_swift | bool
-  notify:
-    - Restart glance-api container
 
 - name: Copying over glance-image-import.conf
   vars:
@@ -122,8 +98,6 @@
   when:
     - service | service_enabled_and_mapped_to_host
     - glance_enable_interoperable_image_import | bool
-  notify:
-    - Restart glance-api container
 
 - name: Copying over property-protections-rules.conf
   vars:
@@ -136,8 +110,6 @@
   when:
     - service | service_enabled_and_mapped_to_host
     - glance_enable_property_protection | bool
-  notify:
-    - Restart glance-api container
 
 - name: Copying over existing policy file
   vars:
@@ -150,8 +122,6 @@
   when:
     - glance_policy_file is defined
     - service | service_enabled_and_mapped_to_host
-  notify:
-    - Restart glance-api container
 
 - name: Copying over glance-haproxy-tls.cfg
   vars:
@@ -166,5 +136,3 @@
     - "{{ node_custom_config }}/glance/glance-tls-proxy.cfg"
     - "glance-tls-proxy.cfg.j2"
   when: service | service_enabled_and_mapped_to_host
-  notify:
-    - Restart glance-tls-proxy container

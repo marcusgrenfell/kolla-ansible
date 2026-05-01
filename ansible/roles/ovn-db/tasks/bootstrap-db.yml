@@ -24,7 +24,9 @@
   become: true
   command: >-
     {{ kolla_container_engine }} exec ovn_nb_db
-    ovn-nbctl --inactivity-probe={{ ovn_nb_db_inactivity_probe }}
+    ovn-nbctl
+    --db unix:/var/run/ovn/ovnnb_db.sock
+    --inactivity-probe={{ ovn_nb_db_inactivity_probe }}
     set-connection ptcp:{{ ovn_nb_db_port }}:0.0.0.0
   register: ovn_nb_set_connection_result
   retries: 3
@@ -47,7 +49,9 @@
   become: true
   command: >-
     {{ kolla_container_engine }} exec ovn_sb_db
-    ovn-sbctl --inactivity-probe={{ ovn_sb_db_inactivity_probe }}
+    ovn-sbctl
+    --db unix:/var/run/ovn/ovnsb_db.sock
+    --inactivity-probe={{ ovn_sb_db_inactivity_probe }}
     set-connection ptcp:{{ ovn_sb_db_port }}:0.0.0.0
   register: ovn_sb_set_connection_result
   retries: 3
@@ -76,3 +80,20 @@
   until: check_ovn_sb_db_port is success
   retries: 10
   delay: 6
+
+- name: Wait for ovn-sb-db-relay
+  vars:
+    ovn_sb_db_relay_group_id: "{{ item }}"
+    ovn_sb_db_relay_port: "{{ ovn_sb_db_relay_port_prefix ~ ovn_sb_db_relay_group_id }}"
+  wait_for:
+    host: "{{ api_interface_address }}"
+    port: "{{ ovn_sb_db_relay_port }}"
+    connect_timeout: 1
+    timeout: 60
+  register: check_ovn_sb_db_relay_port
+  until: check_ovn_sb_db_relay_port is success
+  retries: 10
+  delay: 6
+  when:
+    - enable_ovn_sb_db_relay | bool
+  loop: "{{ range(1, (ovn_sb_db_relay_count | int) + 1) | list }}"

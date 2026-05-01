@@ -9,7 +9,7 @@
   become: true
   kolla_container:
     action: "start_container"
-    command: bash -c 'sudo -E kolla_set_configs && nova-manage cell_v2 create_cell{% if nova_cell_name %} --name {{ nova_cell_name }}{% endif %}'
+    command: bash -c 'sudo -E kolla_set_configs && sudo kolla_copy_cacerts && nova-manage cell_v2 create_cell{% if nova_cell_name %} --name {{ nova_cell_name }}{% endif %}'
     common_options: "{{ docker_common_options }}"
     detach: False
     image: "{{ nova_conductor.image }}"
@@ -26,7 +26,7 @@
     - '"already exists" not in nova_cell_create.stdout'
   when:
     - inventory_hostname == groups[nova_conductor.group][0] | default(None)
-    - nova_cell_settings | length == 0
+    - not nova_cell_settings | bool
 
 - name: Update cell
   vars:
@@ -35,7 +35,7 @@
   become: true
   kolla_container:
     action: "start_container"
-    command: "bash -c 'sudo -E kolla_set_configs && nova-manage cell_v2 update_cell --cell_uuid {{ nova_cell_settings.cell_uuid }}'"
+    command: "bash -c 'sudo -E kolla_set_configs && sudo kolla_copy_cacerts && nova-manage cell_v2 update_cell --cell_uuid {{ nova_cell_settings.cell_uuid }}'"
     common_options: "{{ docker_common_options }}"
     detach: False
     image: "{{ nova_conductor.image }}"
@@ -51,5 +51,5 @@
     - nova_cell_updated.rc != 0
   when:
     - inventory_hostname == groups[nova_conductor.group][0] | default(None)
-    - nova_cell_settings | length > 0
+    - nova_cell_settings | bool
     - nova_cell_settings.cell_message_queue != nova_cell_rpc_transport_url or nova_cell_settings.cell_database != nova_cell_database_url

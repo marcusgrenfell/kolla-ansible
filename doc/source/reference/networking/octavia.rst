@@ -147,15 +147,15 @@ disk. you can customize this flavor by changing ``octavia_amp_flavor`` in
 See the ``os_nova_flavor`` Ansible module for details. Supported parameters
 are:
 
-- ``disk``
-- ``ephemeral`` (optional)
-- ``extra_specs`` (optional)
-- ``flavorid`` (optional)
-- ``is_public`` (optional)
-- ``name``
-- ``ram``
-- ``swap`` (optional)
-- ``vcpus``
+* ``disk``
+* ``ephemeral`` (optional)
+* ``extra_specs`` (optional)
+* ``flavorid`` (optional)
+* ``is_public`` (optional)
+* ``name``
+* ``ram``
+* ``swap`` (optional)
+* ``vcpus``
 
 The following defaults are used:
 
@@ -180,27 +180,27 @@ parameters:
 
 The network parameter has the following supported parameters:
 
-- ``external`` (optional)
-- ``mtu`` (optional)
-- ``name``
-- ``provider_network_type`` (optional)
-- ``provider_physical_network`` (optional)
-- ``provider_segmentation_id`` (optional)
-- ``shared`` (optional)
-- ``subnet``
+* ``external`` (optional)
+* ``mtu`` (optional)
+* ``name``
+* ``provider_network_type`` (optional)
+* ``provider_physical_network`` (optional)
+* ``provider_segmentation_id`` (optional)
+* ``shared`` (optional)
+* ``subnet``
 
 The subnet parameter has the following supported parameters:
 
-- ``allocation_pool_start`` (optional)
-- ``allocation_pool_end`` (optional)
-- ``cidr``
-- ``enable_dhcp`` (optional)
-- ``gateway_ip`` (optional)
-- ``name``
-- ``no_gateway_ip`` (optional)
-- ``ip_version`` (optional)
-- ``ipv6_address_mode`` (optional)
-- ``ipv6_ra_mode`` (optional)
+* ``allocation_pool_start`` (optional)
+* ``allocation_pool_end`` (optional)
+* ``cidr``
+* ``enable_dhcp`` (optional)
+* ``gateway_ip`` (optional)
+* ``name``
+* ``no_gateway_ip`` (optional)
+* ``ip_version`` (optional)
+* ``ipv6_address_mode`` (optional)
+* ``ipv6_ra_mode`` (optional)
 
 For example:
 
@@ -225,7 +225,7 @@ Deploy Octavia with Kolla Ansible:
 
 .. code-block:: console
 
-   kolla-ansible -i <inventory> deploy --tags common,horizon,octavia
+   kolla-ansible deploy -i <inventory> --tags common,horizon,octavia
 
 Once the installation is completed, you need to :ref:`register an amphora image
 in glance <octavia-amphora-image>`.
@@ -333,14 +333,14 @@ Now deploy Octavia:
 
 .. code-block:: console
 
-   kolla-ansible -i <inventory> deploy --tags common,horizon,octavia
+   kolla-ansible deploy -i <inventory> --tags common,horizon,octavia
 
 .. _octavia-amphora-image:
 
 Amphora image
 -------------
 
-It is necessary to build an Amphora image. On CentOS / Rocky 9:
+It is necessary to build an Amphora image. On CentOS / Rocky 10:
 
 .. code-block:: console
 

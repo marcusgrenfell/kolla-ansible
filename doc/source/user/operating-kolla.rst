@@ -75,8 +75,7 @@ Limitations and Recommendations
 .. note::
 
    If you have separate keys for nova and cinder, please be sure to set
-   ``ceph_nova_keyring: ceph.client.nova.keyring`` and ``ceph_nova_user: nova``
-   in ``/etc/kolla/globals.yml``
+   ``ceph_nova_user: nova`` in ``/etc/kolla/globals.yml``
 
 Preparation (the foreword)
 --------------------------
@@ -129,8 +128,8 @@ most likely in
 
 Other files which may need manual updating are:
 
-- ``/etc/kolla/globals.yml``
-- ``/etc/kolla/passwords.yml``
+* ``/etc/kolla/globals.yml``
+* ``/etc/kolla/passwords.yml``
 
 For ``globals.yml``, it is best to follow the release notes (mentioned above).
 For ``passwords.yml``, one needs to use ``kolla-mergepwd`` and ``kolla-genpwd``
@@ -199,22 +198,35 @@ After this command is complete, the containers will have been recreated from
 the new images and all database schema upgrades and similar actions performed
 for you.
 
-Cleanup the Keystone admin port (Zed only)
-------------------------------------------
 
-The Keystone admin port is no longer used in Zed. The admin interface points
-to the common port. However, during upgrade, the port is preserved for
-intermediate compatibility. To clean up the port, it is necessary to run
-the ``deploy`` action for Keystone. Additionally, the generated
-``admin-openrc.sh`` file may need regeneration as it used the admin
-port:
+CLI Command Completion
+~~~~~~~~~~~~~~~~~~~~~~
+
+Kolla Ansible supports shell command completion to make the CLI easier to use.
+
+To enable Bash completion, generate the completion script:
 
 .. code-block:: console
 
-   kolla-ansible deploy --tags keystone
-   kolla-ansible post-deploy
+   kolla-ansible complete --shell bash > ~/.kolla_ansible_completion.sh
 
-After these commands are complete, there are no leftovers of the admin port.
+Then, add the following line to your ``~/.bashrc`` file:
+
+.. code-block:: console
+
+   source ~/.kolla_ansible_completion.sh
+
+Finally, reload your shell configuration:
+
+.. code-block:: console
+
+   source ~/.bashrc
+
+.. note::
+
+   If you're using a shell other than Bash, replace ``--shell bash`` with your shell type,
+   e.g., ``zsh``, and adapt your shell's configuration file accordingly.
+
 
 Tips and Tricks
 ~~~~~~~~~~~~~~~
@@ -222,48 +234,52 @@ Tips and Tricks
 Kolla Ansible CLI
 -----------------
 
-``kolla-ansible -i INVENTORY deploy`` is used to deploy and start all Kolla
+``kolla-ansible deploy -i INVENTORY`` is used to deploy and start all Kolla
 containers.
 
-``kolla-ansible -i INVENTORY destroy`` is used to clean up containers and
+``kolla-ansible destroy -i INVENTORY`` is used to clean up containers and
 volumes in the cluster.
 
-``kolla-ansible -i INVENTORY mariadb_recovery`` is used to recover a
+``kolla-ansible mariadb-recovery -i INVENTORY`` is used to recover a
 completely stopped mariadb cluster.
 
-``kolla-ansible -i INVENTORY prechecks`` is used to check if all requirements
-are meet before deploy for each of the OpenStack services.
+``kolla-ansible prechecks -i INVENTORY`` is used to check if all requirements
+are met before deployment for each of the OpenStack services.
 
-``kolla-ansible -i INVENTORY post-deploy`` is used to do post deploy on deploy
+``kolla-ansible post-deploy -i INVENTORY`` is used to do post deploy on deploy
 node to get the admin openrc file.
 
-``kolla-ansible -i INVENTORY pull`` is used to pull all images for containers.
+``kolla-ansible pull -i INVENTORY`` is used to pull all images for containers.
 
-``kolla-ansible -i INVENTORY reconfigure`` is used to reconfigure OpenStack
+``kolla-ansible reconfigure -i INVENTORY`` is used to reconfigure OpenStack
 service.
 
-``kolla-ansible -i INVENTORY upgrade`` is used to upgrades existing OpenStack
+``kolla-ansible upgrade -i INVENTORY`` is used to upgrades existing OpenStack
 Environment.
 
-``kolla-ansible -i INVENTORY stop`` is used to stop running containers.
+``kolla-ansible stop -i INVENTORY`` is used to stop running containers.
 
-``kolla-ansible -i INVENTORY deploy-containers`` is used to check and if
+``kolla-ansible deploy-containers -i INVENTORY`` is used to check and if
 necessary update containers, without generating configuration.
 
-``kolla-ansible -i INVENTORY prune-images`` is used to prune orphaned Docker
+``kolla-ansible prune-images -i INVENTORY`` is used to prune orphaned Docker
 images on hosts.
 
-``kolla-ansible -i INVENTORY genconfig`` is used to generate configuration
+``kolla-ansible genconfig -i INVENTORY`` is used to generate configuration
 files for enabled OpenStack services, without then restarting the containers so
 it is not applied right away.
 
-``kolla-ansible -i INVENTORY1 -i INVENTORY2 ...`` Multiple inventories can be
+``kolla-ansible validate-config -i INVENTORY`` is used to validate generated
+configuration files of enabled OpenStack services. By default, the results are
+saved to ``/var/log/kolla/config-validate`` when issues are detected.
+
+``kolla-ansible ... -i INVENTORY1 -i INVENTORY2`` Multiple inventories can be
 specified by passing the ``--inventory`` or ``-i`` command line option multiple
 times. This can be useful to share configuration between multiple environments.
 Any common configuration can be set in ``INVENTORY1`` and ``INVENTORY2`` can be
 used to set environment specific details.
 
-``kolla-ansible -i INVENTORY gather-facts`` is used to gather Ansible facts,
+``kolla-ansible gather-facts -i INVENTORY`` is used to gather Ansible facts,
 for example to populate a fact cache.
 
 Using Hashicorp Vault for password storage

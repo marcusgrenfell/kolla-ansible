@@ -64,18 +64,9 @@
   when:
     - (enable_ceph | default()) | bool
 
-- name: Validate rabbitmq variables
+- name: Validate that enable_redis is disabled
   run_once: True
-  fail:
-    msg: |
-      Please set only one of om_enable_rabbitmq_high_availability or om_enable_rabbitmq_quorum_queues
-  when: (om_enable_rabbitmq_high_availability | bool) == (om_enable_rabbitmq_quorum_queues | bool)
-
-- name: Validate rabbitmq quorum/stream variables
-  run_once: True
-  fail:
-    msg: |
-      om_enable_rabbitmq_transient_quorum_queue must be enabled when using om_enable_rabbitmq_stream_fanout
-  when:
-    - om_enable_rabbitmq_stream_fanout | bool
-    - not om_enable_rabbitmq_transient_quorum_queue | bool
+  assert:
+    that:
+      - not (enable_redis | default(false)) | bool
+    msg: "Redis support has been replaced with Valkey, please set enable_redis to no and enable_valkey to yes"

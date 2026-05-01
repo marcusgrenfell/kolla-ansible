@@ -119,9 +119,6 @@ control
 [horizon:children]
 control
 
-[swift:children]
-control
-
 [barbican:children]
 control
 
@@ -179,14 +176,15 @@ control
 [skyline:children]
 control
 
+# TODO(vurmil): Remove after G/2026.1 release as Redis migration is no longer required
 [redis:children]
+control
+
+[valkey:children]
 control
 
 [blazar:children]
 control
-
-[venus:children]
-monitoring
 
 [letsencrypt:children]
 loadbalancer
@@ -229,6 +227,9 @@ nova
 [nova-conductor:children]
 nova
 
+[nova-metadata:children]
+nova
+
 [nova-super-conductor:children]
 nova
 
@@ -248,10 +249,16 @@ nova
 nova
 
 # Neutron
-[neutron-server:children]
-control
+[ironic-neutron-agent:children]
+neutron
+
+[neutron-bgp-dragent:children]
+neutron
 
 [neutron-dhcp-agent:children]
+neutron
+
+[neutron-infoblox-ipam-agent:children]
 neutron
 
 [neutron-l3-agent:children]
@@ -260,23 +267,26 @@ neutron
 [neutron-metadata-agent:children]
 neutron
 
-[neutron-ovn-metadata-agent:children]
-compute
-network
-
-[neutron-bgp-dragent:children]
-neutron
-
-[neutron-infoblox-ipam-agent:children]
-neutron
-
 [neutron-metering-agent:children]
 neutron
 
-[ironic-neutron-agent:children]
-neutron
+[neutron-periodic-worker:children]
+control
+
+[neutron-rpc-server:children]
+control
+
+[neutron-server:children]
+control
 
 [neutron-ovn-agent:children]
+compute
+network
+
+[neutron-ovn-maintenance-worker:children]
+control
+
+[neutron-ovn-metadata-agent:children]
 compute
 network
 
@@ -322,19 +332,6 @@ network
 [manila-data:children]
 manila
 
-# Swift
-[swift-proxy-server:children]
-swift
-
-[swift-account-server:children]
-storage
-
-[swift-container-server:children]
-storage
-
-[swift-object-server:children]
-storage
-
 # Barbican
 [barbican-api:children]
 barbican
@@ -362,7 +359,7 @@ ironic
 [ironic-conductor:children]
 ironic
 
-[ironic-inspector:children]
+[ironic-dnsmasq:children]
 ironic
 
 [ironic-tftp:children]
@@ -608,11 +605,8 @@ ovn-database
 [ovn-sb-db:children]
 ovn-database
 
-[venus-api:children]
-venus
-
-[venus-manager:children]
-venus
+[ovn-sb-db-relay:children]
+ovn-database
 
 [letsencrypt-webserver:children]
 letsencrypt

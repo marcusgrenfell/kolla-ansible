@@ -82,7 +82,7 @@
       template:
         src: "hostname.j2"
         dest: "{{ mariadb_recover_tmp_file_path }}"
-        mode: 0644
+        mode: "0644"
       delegate_to: localhost
       connection: local
       changed_when: false
@@ -110,6 +110,22 @@
   when:
     - bootstrap_host is defined
     - bootstrap_host == inventory_hostname
+
+- name: Refresh galera.cnf to set first MariaDB container as primary
+  vars:
+    service_name: "mariadb"
+    service: "{{ mariadb_services[service_name] }}"
+    primary_host_on_recovery: "{{ bootstrap_host == inventory_hostname }}"
+  merge_configs:
+    sources:
+      - "{{ role_path }}/templates/galera.cnf.j2"
+      - "{{ node_custom_config }}/galera.cnf"
+      - "{{ node_custom_config }}/mariadb/{{ inventory_hostname }}/galera.cnf"
+    dest: "{{ node_config_directory }}/{{ service_name }}/galera.cnf"
+    mode: "0660"
+  become: true
+  when:
+    - bootstrap_host is defined
 
 - name: Starting first MariaDB container
   become: true
@@ -144,27 +160,22 @@
     - bootstrap_host is defined
     - bootstrap_host == inventory_hostname
 
-- name: Set first MariaDB container as primary
-  become: true
-  shell: "{{ kolla_container_engine }} exec {{ mariadb_service.container_name }} mysql -uroot -p{{ database_password }} -e \"SET GLOBAL wsrep_provider_options='pc.bootstrap=yes';\""
-  no_log: True
-  when:
-    - bootstrap_host is defined
-    - bootstrap_host == inventory_hostname
-
 - name: Wait for MariaDB to become operational
   become: true
-  command: >-
-    {{ kolla_container_engine }} exec {{ mariadb_service.container_name }}
-    mysql -uroot -p{{ database_password }}
-    --silent --skip-column-names
-    -e 'SHOW STATUS LIKE "wsrep_evs_state"'
-  changed_when: false
+  kolla_toolbox:
+    container_engine: "{{ kolla_container_engine }}"
+    module_name: mysql_query
+    module_args:
+      login_db: "mysql"
+      login_host: "{{ api_interface_address }}"
+      login_port: "{{ mariadb_port }}"
+      login_user: "{{ database_user }}"
+      login_password: "{{ database_password }}"
+      query: 'SHOW STATUS LIKE "wsrep_evs_state"'
   register: result
-  until: '"OPERATIONAL" in result.stdout'
+  until: result.query_result[0][0]['Value'] == "OPERATIONAL"
   retries: 10
   delay: 6
-  no_log: true
   when:
     - bootstrap_host is defined
     - bootstrap_host == inventory_hostname
@@ -199,6 +210,23 @@
   when:
     - bootstrap_host is defined
     - bootstrap_host != inventory_hostname
+
+- name: Unset pc.bootstrap for primary MariaDB galera.cnf for next restart
+  vars:
+    service_name: "mariadb"
+    service: "{{ mariadb_services[service_name] }}"
+    primary_host_on_recovery: false
+  merge_configs:
+    sources:
+      - "{{ role_path }}/templates/galera.cnf.j2"
+      - "{{ node_custom_config }}/galera.cnf"
+      - "{{ node_custom_config }}/mariadb/{{ inventory_hostname }}/galera.cnf"
+    dest: "{{ node_config_directory }}/{{ service_name }}/galera.cnf"
+    mode: "0660"
+  become: true
+  when:
+    - bootstrap_host is defined
+    - bootstrap_host == inventory_hostname
 
 - name: Restart master MariaDB container(s)
   become: true
